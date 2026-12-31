@@ -28,9 +28,9 @@ post_links(id, post_id, related_post_id, link_type_id, creation_date)
 post_tag(post_id, tag_id)
 ```
 
-### 4.1.2 B 用户互动域（基线 5 张，待 B 的 020）
+### 4.1.2 B 用户互动域（基线 5 张，B3 已合入 main）
 
-`users`、`badges`、`votes`、`vote_types`、`close_reason_types`。B 的 020 未合入前不把具体列固定为最终口径；A2 已确认 `Users.xml` 有 12 个实际属性、含 `Id=-1`，没有 `EmailHash`/`ProfileImageUrl`。
+`users`、`badges`、`votes`、`vote_types`、`close_reason_types`。B3 `020` 已按 B2 实际字段合入：`users` 12 列、含 `Id=-1`、`account_id` 唯一；不建 `EmailHash`/`ProfileImageUrl`/`Age`；`votes.post_id` 的 242 个历史孤儿在导入后以 `NOT VALID` 外键处理（`025`），`votes.user_id` 仅 8 行有值。
 
 ### 4.1.3 C 派生/治理域（7 张）
 
@@ -86,7 +86,7 @@ post_tag(post_id, tag_id)
 
 - `Posts.FavoriteCount`、`Posts.DeletionDate`、`Tags.IsModeratorOnly`、`Tags.IsRequired` 不在本 dump，010 不建列。官方文档不能覆盖实际 XML。
 - `Comments.UserDisplayName` 实际存在，必须保留；C 的联调夹具省略它，正式结构以 010 为准。
-- 以上均记录为 D-023；C 的 `c_base_stub` 只是占位，不得当作正式模式。C 的 B6 `050` 仍选择 `posts.favorite_count`，C 需删除（D-028）。
+- 以上均记录为 D-023；C 的 `c_base_stub` 只是占位，不得当作正式模式。C 的 B6 `050` 已从 `v_question_detail` 移除 `posts.favorite_count` 并合入 `main`（D-028）。
 
 ## 4.3 规范化论证（1NF / 2NF / 3NF / BCNF）
 
@@ -162,15 +162,15 @@ post_tag(post_id, tag_id)
 - 010 空库执行成功（A 的 PG16 测试）；10 张表、种子 15/2/35/3；`\d+` 与约束清单已留档（`docs/test-results/a-content-schema-pg16.txt`）。
 - 015 在 users 缺失时显式报错，在 users 存在后建立 4 个内容→users 外键；`run_all.sql` 需采用 `005→010→020→015→030`（D-022）。
 - 约束测试 12 个负例全部被拒（`docs/test-results/a-content-constraint-tests-pg16.txt`）；自引用可延迟、问题/回答 CHECK、标签 UK、许可 FK、post_tag PK、users FK 均按预期。
-- C 的 030 在 A 的 010 + users 占位后创建成功（`docs/test-results/a-c030-compat-pg16.txt`）；C 的 080 在 `c-b6` 已按 B2 删除不存在的 `email_hash`/`profile_image_url` 引用（D-008/D-016），main 需带上。
-- C 的 B6 `050`（`c-b6`）与 A 的 010 做接口检查：原版因 `q.favorite_count` 报错；仅删该列后 4 个视图全部创建成功（`docs/test-results/a-b6-050-interface-check.md`）。C 需删除该列（D-028）。
-- B 的 020/040/ETL 未合入；C 的 050/060/070 在 `c-b6`，A 的复核状态见 `docs/reviews.md`。
+- C 的 030 在 A 的 010 + users 占位后创建成功（`docs/test-results/a-c030-compat-pg16.txt`）；C 的 080 已按 B2 删除不存在的 `email_hash`/`profile_image_url` 引用并合入 `main`（D-008/D-016）。
+- C 的 B6 `050` 已在 `main` 中移除 `q.favorite_count`；仅删该列后 4 个视图曾创建成功（`docs/test-results/a-b6-050-interface-check.md`），该问题已关闭。
+- B3 `020`、B4 `005+ETL`、B5 `040`、B7 `run_all`/重建、B8 报告与 PPT、B6 `050/060/070`（C 接管）均已合入 `main`；真实数据在独立测试库完成导入/安全/RQ/前端验证。B6 的 `b6_objects_tests.sql` 仍以合成夹具断言为主，真实数据重跑与主库 `sedb` 最终导入/验收待确认。
 
 ## 4.7 未决问题（不伪造完成）
 
-1. B 的 020 表级字典（B2 已提供实际字段；`votes.post_id` 242 孤儿需要策略）；C 的 080 在 c-b6 已修正 users 列，main 合并需带上。
-2. C 的 B6 050 需删除 `posts.favorite_count`（D-028）；否则无法在 A 的 010 上创建视图。
-3. `close_reason_types` 去留；若删除，22 口径变 21，需同步 README/报告/验收。
-4. D-006 RQ1/RQ2 是否移交给 A/B；A 未擅自搬动 C 的 SQL。
-5. 是否使用 Archive.org 官方原包；当前为社区镜像。
-6. 全部对象在 B 的 PG16 环境从零复跑（G4）尚未进行；A 只在本地 PG16 容器验证 A 的内容域、C 的 030 与 B6 050（临时去 favorite_count 的接口检查）。
+1. 是否把真实数据最终导入空的主库 `sedb` / 确认 G4 的最终验收入口；B4 目前已在独立测试库 `sedb_b4_test` 与 `sedb_rebuild_test` 验证。
+2. `close_reason_types` 去留；若删除，22 口径变 21，需同步 README/报告/验收。
+3. D-006 RQ1/RQ2 是否移交给 A/B；A 未擅自搬动 C 的 SQL。
+4. 是否使用 Archive.org 官方原包；当前为社区镜像。
+5. C 的 `tests/b6_objects_tests.sql` 固定期望仍以合成夹具为主，真实数据上的 B6 复跑待补。
+6. A 的本地 PG16 验证是 A 域 010/015、C 的 030 与 B6 050 的接口检查；最终 G4 以主库复跑为准。
