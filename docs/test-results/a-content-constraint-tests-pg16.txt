@@ -1,0 +1,35 @@
+# PostgreSQL 16.16 本地验证：A 010 + 最小 users 占位 + A 015 + 约束正/负例
+# users 为 A 域接口测试占位，不是 B 的正式 020；12 个负例全部被拒（NOTICE）。
+# 复现命令见 docs/test-results/a-content-ddl-validation.md。
+Pager usage is off.
+BEGIN
+INSERT 0 1
+INSERT 0 1
+COMMIT
+INSERT 0 1
+INSERT 0 2
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+psql:<stdin>:109: NOTICE:  PASS duplicate tag_name rejected
+psql:<stdin>:109: NOTICE:  PASS untrimmed tag_name rejected
+psql:<stdin>:109: NOTICE:  PASS negative tag count rejected
+psql:<stdin>:109: NOTICE:  PASS question with parent rejected
+psql:<stdin>:109: NOTICE:  PASS answer without parent rejected
+psql:<stdin>:109: NOTICE:  PASS accepted_answer_id on answer rejected
+psql:<stdin>:109: NOTICE:  PASS bad content_license rejected
+psql:<stdin>:109: NOTICE:  PASS duplicate post_tag rejected
+psql:<stdin>:109: NOTICE:  PASS bad comments.user_id rejected
+psql:<stdin>:109: NOTICE:  PASS bad comments.post_id rejected
+psql:<stdin>:109: NOTICE:  PASS bad post_history_type_id rejected
+psql:<stdin>:109: NOTICE:  PASS bad link_type_id rejected
+DO
+               result
+-------------------------------------
+ PASS valid/negative checks complete
+(1 row)
+
+ posts | tags | post_tag | post_history
+-------+------+----------+--------------
+     2 |    1 |        2 |            1
+(1 row)

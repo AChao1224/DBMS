@@ -1,0 +1,49 @@
+# PostgreSQL 16.10 本地验证：A 010 + 最小 users 占位 + A 015 + C 030
+# 目的：确认 C 的 030 与 A 的 tags/users 接口兼容；users 仅作接口占位，不是 B 的正式 020。
+# 命令（在 WSL 的 Docker 容器内执行）：
+#   psql -U postgres -d sedb -f sql/010_content_schema.sql
+#   psql -U postgres -d sedb -f _deps/test_users_stub.sql
+#   psql -U postgres -d sedb -f sql/015_content_user_fks.sql
+#   psql -U postgres -d sedb -f <C 的 c-deliver 分支 sql/030_derived_governance_schema.sql>
+#   （当时从本地临时解压目录 _repo_c 读取；正式集成时用 sql/030_derived_governance_schema.sql）
+#   psql ... -f _deps/show_c030.sql（本文件以下即该查询结果）
+Pager usage is off.
+Border style is 2.
+--- tables after A 010 + B users stub + A 015 + C 030 ---
++-----------------------+
+|       tablename       |
++-----------------------+
+| analysis_job          |
+| analysis_result       |
+| audit_log             |
+| comments              |
+| content_license       |
+| history_types         |
+| import_batch          |
+| link_types            |
+| post_history          |
+| post_links            |
+| post_tag              |
+| post_types            |
+| posts                 |
+| tag_cooccurrence      |
+| tag_stats             |
+| tags                  |
+| user_activity_summary |
+| users                 |
++-----------------------+
+(18 rows)
+
+--- C 030 tables (7) ---
++-----------------------+---------+
+|      table_name       | columns |
++-----------------------+---------+
+| analysis_job          |      10 |
+| analysis_result       |       5 |
+| audit_log             |       7 |
+| import_batch          |      13 |
+| tag_cooccurrence      |       4 |
+| tag_stats             |       8 |
+| user_activity_summary |       8 |
++-----------------------+---------+
+(7 rows)
