@@ -1,13 +1,13 @@
 # 3 概念结构设计
 
-- 撰写：张惜惟（A5/A9）；版本：2026-12-31
+- 撰写：张惜惟；版本：2026-12-29
 - 配套：`docs/er_model.drawio`（可编辑）、`docs/er_model.png`（导出图）、`docs/design_notes.md`（论证）
 - 口径：当前 dump 建 **22 张基线**；审核/公告 5 张以灰色虚线画在图下方，当前不建；文件存在时可扩展到 27 张
 - 评审状态：ER 结构已随张惜惟的交付合入 `main`；殷启超/刘子城的正式复核结论仍以 `docs/reviews.md` 为准；当前未发现需要修改 ER 的结构变更
 
 ## 3.1 设计方法
 
-采用“先分析 → 再概念 → 后逻辑/物理”的逆向方法：A2 先核对真实 XML 的属性、空值、枚举与隐含引用；然后在概念层识别实体、联系与基数；再决定哪些关系拆成表、哪些属性是快照/受控冗余；最后才写 `010` 的列、类型与约束。ER 与数据字典是表结构的依据，表结构不是凭空先写再补图。
+采用“先分析 → 再概念 → 后逻辑/物理”的逆向方法：内容域剖析先核对真实 XML 的属性、空值、枚举与隐含引用；然后在概念层识别实体、联系与基数；再决定哪些关系拆成表、哪些属性是快照/受控冗余；最后才写 `010` 的列、类型与约束。ER 与数据字典是表结构的依据，表结构不是凭空先写再补图。
 
 ## 3.2 实体簇与表清单
 
@@ -63,7 +63,7 @@
 
 ### 3.5.2 为什么保留 OwnerDisplayName / UserDisplayName
 
-显示名是**事件当时的快照**，不是 `users.display_name` 的普通副本。用户改名/被删除后，旧帖/旧修订仍保留旧名；源缺 user id 时，快照可能是唯一线索。A2 实测：Posts 有 OwnerDisplayName 45 行、缺 OwnerUserId 45 行；Comments 有 UserDisplayName 65 行；PostHistory 有 UserDisplayName 83 行。它们保留为事件事实，不能用 users 当前值覆盖。
+显示名是**事件当时的快照**，不是 `users.display_name` 的普通副本。用户改名/被删除后，旧帖/旧修订仍保留旧名；源缺 user id 时，快照可能是唯一线索。内容域剖析实测：Posts 有 OwnerDisplayName 45 行、缺 OwnerUserId 45 行；Comments 有 UserDisplayName 65 行；PostHistory 有 UserDisplayName 83 行。它们保留为事件事实，不能用 users 当前值覆盖。
 
 ### 3.5.3 被删用户、NULL 与 `-1`
 
@@ -74,7 +74,7 @@
 
 ### 3.5.4 标签：M:N 与大小写
 
-Tags 是单列多值；拆 `post_tag` 满足 1NF，支持标签反查/共现。实际是 `<tag1><tag2>`，旧格式是 `tag1|tag2`；殷启超的 ETL 双格式兼容（D-014）。`tag_name` 使用**区分大小写**的 `UNIQUE`，不做 lower() 合并；当前 206 个名称互不相同、0 组仅大小写不同。源 `Tags.Count` 是缓存值，与拆分频次 206/206 一致；不把它作为 RQ1 的统计口径。
+Tags 是单列多值；拆 `post_tag` 满足 1NF，支持标签反查/共现。实际是 `<tag1><tag2>`，旧格式是 `tag1|tag2`；殷启超的 ETL 双格式兼容（标签双格式）。`tag_name` 使用**区分大小写**的 `UNIQUE`，不做 lower() 合并；当前 206 个名称互不相同、0 组仅大小写不同。源 `Tags.Count` 是缓存值，与拆分频次 206/206 一致；不把它作为 RQ1 的统计口径。
 
 ### 3.5.5 许可与三处引用
 
@@ -102,5 +102,5 @@ Tags 是单列多值；拆 `post_tag` 满足 1NF，支持标签反查/共现。�
 ## 3.7 G1 状态
 
 - 22 张基线的表名、PK、核心 FK/基数已确定；可选 5 表单独标注。
-- A2 的真实剖面对 ER 的修正：PostTypes 5 个实际值、Tags angle 编码、Users 含 -1、Users 无 EmailHash/ProfileImageUrl、Posts 无 FavoriteCount、Tags 无 IsModeratorOnly/IsRequired、RevisionGUID 不唯一。
-- **G1 当前状态**：B2/B3/B4/B5/B6/B7 与刘子城的 030/080 均已合入 `main`；刘子城的 080 已按 B2 删除不存在的 `email_hash`/`profile_image_url` 审计引用，B6 `050` 已移除 `posts.favorite_count`（D-028）。张惜惟的 22+5 ER 结构已落地；若后续评审提出结构变更，按 `docs/decisions.md` 记录，不静默改表。
+- 内容域剖析的真实剖面对 ER 的修正：PostTypes 5 个实际值、Tags angle 编码、Users 含 -1、Users 无 EmailHash/ProfileImageUrl、Posts 无 FavoriteCount、Tags 无 IsModeratorOnly/IsRequired、RevisionGUID 不唯一。
+- **G1 当前状态**：用户互动域剖析、用户互动域建表、ETL 导入、索引与性能、视图、过程与触发器、从零重建与刘子城的 030/080 均已合入 `main`；刘子城的 080 已按用户互动域剖析删除不存在的 `email_hash`/`profile_image_url` 审计引用，视图、过程与触发器 `050` 已移除 `posts.favorite_count`（移除 favorite_count）。张惜惟的 22+5 ER 结构已落地；若后续评审提出结构变更，按 `docs/decisions.md` 记录，不静默改表。

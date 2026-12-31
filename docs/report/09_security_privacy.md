@@ -1,6 +1,6 @@
 # 第 9 章  安全与隐私设计
 
-- owner：刘子城；任务：C4（安全与隐私）、C7（报告第 9 章）
+- owner：刘子城；任务：安全与隐私设计、报告第 9 章
 - 对应实现：`sql/080_security.sql`、`tests/security_tests.sql`
 - 对应验证：`docs/test-results/c-real-security.log`、`docs/test-results/c-real-web-smoke.txt`、`docs/test-results/c-local-validation.log`、`docs/test-results/b-b4-integration.md`
 - 状态：**已完成**（真实 bioacoustics 数据在刘子城的 PG14.25 独立库 `sedb_c_real` 与殷启超的 PG16.10 测试库均通过；G4 主库导入验收待小组确认）
@@ -20,7 +20,7 @@
 
 ## 9.2  资产与真实字段
 
-B2 对真实 `Users.xml` 的剖析确认：该 dump 的 Users 只有 12 个字段，**不存在** `EmailHash`、`ProfileImageUrl`、`Age`（D-016）。因此安全设计以真实字段为准，不照旧文档造列：
+用户互动域剖析对真实 `Users.xml` 的剖析确认：该 dump 的 Users 只有 12 个字段，**不存在** `EmailHash`、`ProfileImageUrl`、`Age`。因此安全设计以真实字段为准，不照旧文档造列：
 
 | 资产 | 位置 | 敏感原因 | 处理 |
 |---|---|---|---|
@@ -62,7 +62,7 @@ SELECT u.id, u.display_name, u.reputation, u.creation_date,
 FROM users AS u;
 ```
 
-只暴露 7 个公开列；隐藏 `account_id`、`about_me`、`location`、`website_url`、`last_access_date`。由于真实数据没有 `email_hash` / `profile_image_url`，视图定义中也不引用这两列（D-016）。`web_ro`、`analyst_ro` 均不能直接读 `users`，只能经此视图读取公开字段。
+只暴露 7 个公开列；隐藏 `account_id`、`about_me`、`location`、`website_url`、`last_access_date`。由于真实数据没有 `email_hash` / `profile_image_url`，视图定义中也不引用这两列。`web_ro`、`analyst_ro` 均不能直接读 `users`，只能经此视图读取公开字段。
 
 ### 9.4.2  `v_audit_public`
 
@@ -73,7 +73,7 @@ SELECT a.id, a.occurred_at, a.actor, a.action,
 FROM audit_log AS a;
 ```
 
-隐藏 `detail` 列（变更列名等细节），供 `web_ro` 展示、`auditor` 使用；完整日志仅 `auditor` 读基表。该视图是评审方案 A 的落地，计入 6 个视图总账（D-004）。
+隐藏 `detail` 列（变更列名等细节），供 `web_ro` 展示、`auditor` 使用；完整日志仅 `auditor` 读基表。该视图是评审方案 A 的落地，计入 6 个视图总账（对象总账）。
 
 ### 9.4.3  审计触发器
 
@@ -94,7 +94,7 @@ FROM audit_log AS a;
 | SQL 注入 | 对象名/列名只取数据库元数据并精确匹配可见对象，使用 `psycopg.sql.Identifier`；值全部参数化；不拼接 URL 参数 | `web/app.py` |
 | 存储型 XSS | Jinja2 自动转义；模板不使用 `\|safe`；帖子正文 HTML 以文本显示 | `web/templates/`；冒烟测试断言 `<p>` 被转义 |
 | 应用误写/误删 | 无 POST/PUT/DELETE 路由；连接 `default_transaction_read_only=on`；`web_ro` | `web/app.py` |
-| XXE / 恶意 XML | 殷启超的 ETL 用 lxml `iterparse(..., resolve_entities=False, no_network=True, load_dtd=False)`，不加载 DTD/外部实体；C1 工具只用标准库 ElementTree 且不解析外部实体 | `etl/import_dump.py`；ETL 文档与实测 |
+| XXE / 恶意 XML | 殷启超的 ETL 用 lxml `iterparse(..., resolve_entities=False, no_network=True, load_dtd=False)`，不加载 DTD/外部实体；查找与派生输入剖析工具只用标准库 ElementTree 且不解析外部实体 | `etl/import_dump.py`；ETL 文档与实测 |
 | 审计日志被应用篡改 | web/analyst/etl 无 `audit_log` 读写权限；`auditor` 只读 | `080`；安全测试第 1 节 |
 | 凭据泄露 | 连接串/口令只放环境变量；`.env*`、`data/`、`.venv` 等被忽略；仓库无私钥 | `.gitignore`、README |
 | 大查询/慢查询 | 前端分页 `LIMIT`，不 `COUNT(*)`；单页行数上限；可在连接层配 `statement_timeout` | `web/app.py` |
@@ -124,8 +124,8 @@ FROM audit_log AS a;
 | 环境 | security_tests | 说明 | 证据 |
 |---|---|---|---|
 | 合成夹具，PG14.25（刘子城） | 5 节 PASS | 含孤儿注入等边界用例 | `c-local-validation.log` |
-| 真实 bioacoustics，PG14.25 独立库（刘子城） | 5 节 PASS | 张惜惟、殷启超、刘子城的正式脚本 + B4 ETL；`web_ro` 不能读用户基表 | `c-real-security.log` |
-| 真实 bioacoustics，PG16.10 测试库（殷启超） | 5 节 PASS | `sedb_b4_test`；B6 合成夹具在 `sedb_c_test` 通过 | `b-b4-integration.md`、`b-b6-pg16-integration.md` |
+| 真实 bioacoustics，PG14.25 独立库（刘子城） | 5 节 PASS | 张惜惟、殷启超、刘子城的正式脚本 + ETL 导入；`web_ro` 不能读用户基表 | `c-real-security.log` |
+| 真实 bioacoustics，PG16.10 测试库（殷启超） | 5 节 PASS | `sedb_b4_test`；视图、过程与触发器合成夹具在 `sedb_c_test` 通过 | `b-b4-integration.md`、`b-b6-pg16-integration.md` |
 | 前端冒烟（真实数据，刘子城） | 18 项 PASS | `/object/users`、`/object/audit_log` 返回 404；敏感列名不出现 | `c-real-web-smoke.txt` |
 
 真实数据额外验证：`fn_orphan_report` 如实报告 `votes.post_id` 存量孤儿 242 行（NOT VALID FK 阻止测试插入孤儿，故注入用例 SKIP）；`v_import_qc` 只读且隐藏 `note`/`source_file`。
@@ -137,5 +137,5 @@ FROM audit_log AS a;
 - **审计 actor 粒度**：取 `session_user`；共享账号时粒度有限。
 - **`db_owner` 仅权限角色**：对象 OWNER 未转移；执行迁移需用对象所有者或另行 `ALTER ... OWNER`。
 - **备份**：课程环境未配置自动备份；生产化前需定期 `pg_dump` 并保护备份中的个人资料。
-- **数据版本**：若换成官方 Archive.org 原包或中等站点，`Users` 可能出现 `EmailHash`/`ProfileImageUrl` 等列，必须同步更新 080 的审计列、`v_users_public` 排除清单与安全测试（D-015）。
+- **数据版本**：若换成官方 Archive.org 原包或中等站点，`Users` 可能出现 `EmailHash`/`ProfileImageUrl` 等列，必须同步更新 080 的审计列、`v_users_public` 排除清单与安全测试。
 - **G4 主库**：真实数据最终导入空主库 `sedb`（PG16）与再跑一次安全验收由殷启超/小组确认；刘子城不修改主库。

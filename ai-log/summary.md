@@ -42,7 +42,7 @@
 - 合成夹具：`run_c_local.sh` 全流程、安全 5 节、B6 5 节、RQ1–RQ3、前端 18 项；
 - 真实数据（C，WSL PG14.25 独立库 `sedb_c_real`）：A/B/C 正式建库脚本、B4 ETL 导入 28,294 行、security 5 节、B6 5 节、RQ1–RQ3、前端 18 项、`verify_counts/constraints`；
 - 真实数据（B，Windows PG16.10 `sedb_b4_test` / `sedb_rebuild_test`）：建库、导入、security、RQ、web、从零重建；B6 在 PG16 合成夹具 `sedb_c_test` 通过；
-- 文档与展示：最终 Word 报告 43 页、12 页 PPT 经 PowerPoint 渲染检查、两份 Word 分工方案由脚本重新生成。
+- 文档与展示：最终 Word 报告 42 页、12 页 PPT 经 PowerPoint 渲染检查、两份 Word 分工方案由脚本重新生成。
 - 收尾代码复核：真实库与合成夹具重跑 security/B6/verify/RQ/web；BR-02 触发器加固后新增“已采纳回答改 parent/type 被拒”回归通过；`v_question_detail` 回退快照后 8 个被删用户显示名恢复；前端 HTML 转义断言改为基于真实单元格。
 
 ### 仍需人工确认

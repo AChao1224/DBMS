@@ -1,7 +1,7 @@
 # 第 7 章  ETL 与数据导入（草稿）
 
 - 负责人：殷启超
-- 对应任务：B4
+- 对应工作：ETL 导入
 - 代码：`etl/import_dump.py`、`sql/005_staging.sql`、`sql/025_votes_post_fk_not_valid.sql`
 - 数据：bioacoustics 2026-03-31 社区镜像
 
@@ -39,11 +39,11 @@
 | 源字段/问题 | 处理 |
 |---|---|
 | `Users.Id=-1` | 保留 Community 哨兵；`account_id=-1` |
-| `Users` 缺 `EmailHash`/`ProfileImageUrl`/`Age` | 不建列；刘子城的 080 已同步（D-008/D-016） |
+| `Users` 缺 `EmailHash`/`ProfileImageUrl`/`Age` | 不建列；刘子城的 080 已同步 |
 | `Posts.Tags` | 583/583 为 `<t1><t2>`，兼容旧 `t1|t2` |
 | `Posts.AcceptedAnswerId` | 227 个均合法；先 NULL 后更新 |
 | `Votes.UserId` | 仅 8 行有值（6 BountyStart、2 Favorite），其余 NULL |
-| `Votes.PostId` 242 个孤儿 | 保留全部票；导入后 `NOT VALID` FK（D-018） |
+| `Votes.PostId` 242 个孤儿 | 保留全部票；导入后 `NOT VALID` FK |
 | `Badges.(user_id,name,date)` 重复 | 不建唯一约束；只建 Id PK |
 | `PostHistory.RevisionGUID` | 空串→NULL；不建唯一约束（803 组重复） |
 | `PostHistory.ContentLicense` 缺失 | NULL；其余值来自张惜惟的 `content_license` 种子 |

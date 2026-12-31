@@ -1,6 +1,6 @@
 # 4 逻辑结构设计
 
-- 撰写：张惜惟（A6/A7/A9）；版本：2026-12-31
+- 撰写：张惜惟；版本：2026-12-29
 - 配套：`sql/010_content_schema.sql`、`sql/015_content_user_fks.sql`；`docs/data_dictionary_content.md`、`docs/data_dictionary.md`、`docs/design_notes.md`
 - 说明：当前表数口径为 22 张基线（张惜惟 10 + 殷启超 5 + 刘子城 7）；审核/公告 5 表为可选扩展。
 
@@ -28,9 +28,9 @@ post_links(id, post_id, related_post_id, link_type_id, creation_date)
 post_tag(post_id, tag_id)
 ```
 
-### 4.1.2 殷启超负责的用户互动域（基线 5 张，B3 已合入 main）
+### 4.1.2 殷启超负责的用户互动域（基线 5 张，已合入 main）
 
-`users`、`badges`、`votes`、`vote_types`、`close_reason_types`。B3 `020` 已按 B2 实际字段合入：`users` 12 列、含 `Id=-1`、`account_id` 唯一；不建 `EmailHash`/`ProfileImageUrl`/`Age`；`votes.post_id` 的 242 个历史孤儿在导入后以 `NOT VALID` 外键处理（`025`），`votes.user_id` 仅 8 行有值。
+`users`、`badges`、`votes`、`vote_types`、`close_reason_types`。用户互动域建表 `020` 已按实际字段合入：`users` 12 列、含 `Id=-1`、`account_id` 唯一；不建 `EmailHash`/`ProfileImageUrl`/`Age`；`votes.post_id` 的 242 个历史孤儿在导入后以 `NOT VALID` 外键处理（`025`），`votes.user_id` 仅 8 行有值。
 
 ### 4.1.3 刘子城负责的派生/治理域（7 张）
 
@@ -80,13 +80,13 @@ post_tag(post_id, tag_id)
 - 源属性缺失 → NULL；不使用 0/空串替代。`Body` 18 个空串、`PostHistory.Text` 36 个空串保留为空串。
 - `Users.Id=-1` 是哨兵；`-1` 引用不是孤儿。殷启超的导入必须保留该行；张惜惟的 015 用它满足 FK。
 - `owner_display_name`、`user_display_name` 是事件快照；不随 users 更新。
-- 内容域 12 组引用孤儿 0（含 -1）；A2 已验证。
+- 内容域 12 组引用孤儿 0（含 -1）；内容域剖析已验证。
 
 ### 4.2.5 实际字段取舍
 
 - `Posts.FavoriteCount`、`Posts.DeletionDate`、`Tags.IsModeratorOnly`、`Tags.IsRequired` 不在本 dump，010 不建列。官方文档不能覆盖实际 XML。
 - `Comments.UserDisplayName` 实际存在，必须保留；刘子城的联调夹具省略它，正式结构以 010 为准。
-- 以上均记录为 D-023；刘子城的 `c_base_stub` 只是占位，不得当作正式模式。刘子城的 B6 `050` 已从 `v_question_detail` 移除 `posts.favorite_count` 并合入 `main`（D-028）。
+- 以上均按“以实际 XML 为准”的原则记录；刘子城的 `c_base_stub` 只是占位，不得当作正式模式。刘子城的视图、过程与触发器 `050` 已从 `v_question_detail` 移除 `posts.favorite_count` 并合入 `main`。
 
 ## 4.3 规范化论证（1NF / 2NF / 3NF / BCNF）
 
@@ -136,11 +136,11 @@ post_tag(post_id, tag_id)
 | 冗余 | 性质 | 保留理由 | 一致性 |
 |---|---|---|---|
 | 三张内容表的 `*_display_name` | 事件快照 | 记录当时显示名；被删用户仍有线索 | 导入时原样写入；不由 users 更新 |
-| `posts.answer_count`、`comment_count`、`view_count`、`score`；`tags.count` | 源缓存/快照 | 保留源站点视图；与重算对照 | 派生统计不用它们；A2 已量化 Tags.Count 一致，其他由殷启超/刘子城在导入后对照 |
+| `posts.answer_count`、`comment_count`、`view_count`、`score`；`tags.count` | 源缓存/快照 | 保留源站点视图；与重算对照 | 派生统计不用它们；内容域剖析已量化 Tags.Count 一致，其他由殷启超/刘子城在导入后对照 |
 | `tag_stats`、`tag_cooccurrence`、`user_activity_summary` | 派生分析表 | RQ1/RQ3 性能与可复现 | 过程/触发器维护；可全量重算；刘子城的 030 |
-| `tag_stats.avg_score` | 生成列 | 统一四舍五入口径 | 生成列，殷启超不写入（D-013） |
+| `tag_stats.avg_score` | 生成列 | 统一四舍五入口径 | 生成列，殷启超不写入 |
 
-## 4.5 索引建议（A7 交接，最终由殷启超的 040 决定）
+## 4.5 索引建议（张惜惟提出，最终由殷启超的 040 决定）
 
 | 表 | 建议索引 | 支撑 |
 |---|---|---|
@@ -160,17 +160,17 @@ post_tag(post_id, tag_id)
 ## 4.6 与殷启超/刘子城的接口与当前验证
 
 - 010 空库执行成功（张惜惟的 PG16 测试）；10 张表、种子 15/2/35/3；`\d+` 与约束清单已留档（`docs/test-results/a-content-schema-pg16.txt`）。
-- 015 在 users 缺失时显式报错，在 users 存在后建立 4 个内容→users 外键；`run_all.sql` 需采用 `005→010→020→015→030`（D-022）。
+- 015 在 users 缺失时显式报错，在 users 存在后建立 4 个内容→users 外键；`run_all.sql` 需采用 `005→010→020→015→030`（015 补内容域到 users 的跨域外键）。
 - 约束测试 12 个负例全部被拒（`docs/test-results/a-content-constraint-tests-pg16.txt`）；自引用可延迟、问题/回答 CHECK、标签 UK、许可 FK、post_tag PK、users FK 均按预期。
-- 刘子城的 030 在张惜惟的 010 + users 占位后创建成功（`docs/test-results/a-c030-compat-pg16.txt`）；刘子城的 080 已按 B2 删除不存在的 `email_hash`/`profile_image_url` 引用并合入 `main`（D-008/D-016）。
-- 刘子城的 B6 `050` 已在 `main` 中移除 `q.favorite_count`；仅删该列后 4 个视图曾创建成功（`docs/test-results/a-b6-050-interface-check.md`），该问题已关闭。
-- B3 `020`、B4 `005+ETL`、B5 `040`、B7 `run_all`/重建、B8 报告与 PPT、B6 `050/060/070`（刘子城接管）均已合入 `main`；真实数据在殷启超的 PG16.10 测试库与刘子城的 PG14.25 独立库完成导入/安全/RQ/前端验证；刘子城还在真实数据上重跑了 `tests/b6_objects_tests.sql`（5 节 PASS，孤儿注入因真实 FK 被拒而 SKIP，函数已报告存量 242 条；`c-real-data-validation.md`）。主库 `sedb` 的最终导入/验收待确认。
+- 刘子城的 030 在张惜惟的 010 + users 占位后创建成功（`docs/test-results/a-c030-compat-pg16.txt`）；刘子城的 080 已按真实 Users 字段删除不存在的 `email_hash`/`profile_image_url` 引用并合入 `main`。
+- 刘子城的视图、过程与触发器 `050` 已在 `main` 中移除 `q.favorite_count`；仅删该列后 4 个视图曾创建成功（`docs/test-results/a-b6-050-interface-check.md`），该问题已关闭。
+- 用户互动域建表 `020`、005 暂存层与 ETL 导入、索引与性能 `040`、从零重建 `run_all`/重建、报告与 PPT 制作、视图、过程与触发器 `050/060/070`（刘子城接管）均已合入 `main`；真实数据在殷启超的 PG16.10 测试库与刘子城的 PG14.25 独立库完成导入/安全/RQ/前端验证；刘子城还在真实数据上重跑了 `tests/b6_objects_tests.sql`（5 节 PASS，孤儿注入因真实 FK 被拒而 SKIP，函数已报告存量 242 条；`c-real-data-validation.md`）。主库 `sedb` 的最终导入/验收待确认。
 
 ## 4.7 未决问题（不伪造完成）
 
-1. 是否把真实数据最终导入空的主库 `sedb` / 确认 G4 的最终验收入口；B4 目前已在独立测试库 `sedb_b4_test` 与 `sedb_rebuild_test` 验证，刘子城在 PG14.25 独立库 `sedb_c_real` 完成真实数据复跑。
+1. 是否把真实数据最终导入空的主库 `sedb` / 确认 G4 的最终验收入口；ETL 导入目前已在独立测试库 `sedb_b4_test` 与 `sedb_rebuild_test` 验证，刘子城在 PG14.25 独立库 `sedb_c_real` 完成真实数据复跑。
 2. `close_reason_types` 去留；若删除，22 口径变 21，需同步 README/报告/验收。
-3. D-006 RQ1/RQ2 是否移交给张惜惟/殷启超；张惜惟未擅自搬动刘子城的 SQL。
+3. RQ1/RQ2 的分工是否移交给张惜惟/殷启超；张惜惟未擅自搬动刘子城的 SQL。
 4. 是否使用 Archive.org 官方原包；当前为社区镜像。
-5. ~~刘子城的 `tests/b6_objects_tests.sql` 固定期望仍以合成夹具为主，真实数据上的 B6 复跑待补~~：**已在真实数据（PG14.25 独立库）完成**；PG16 真实库上的 B6 复跑与主库 G4 待确认。
-6. 张惜惟的本地 PG16 验证是张惜惟负责的域内 010/015、刘子城的 030 与 B6 050 的接口检查；最终 G4 以主库复跑为准。
+5. ~~刘子城的 `tests/b6_objects_tests.sql` 固定期望仍以合成夹具为主，真实数据上的视图、过程与触发器复跑待补~~：**已在真实数据（PG14.25 独立库）完成**；PG16 真实库上的视图、过程与触发器复跑与主库 G4 待确认。
+6. 张惜惟的本地 PG16 验证是张惜惟负责的域内 010/015、刘子城的 030 与视图、过程与触发器 050 的接口检查；最终 G4 以主库复跑为准。

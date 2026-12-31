@@ -375,7 +375,7 @@ def add_cover(doc):
         ("数据来源", "bioacoustics.stackexchange.com，2026-03-31 社区镜像"),
         ("小组成员", "张惜惟（建模与需求）　殷启超（物理实现与性能）　刘子城（数据治理与交付）"),
         ("指导教师", "________________"),
-        ("完成日期", "2026-12-31"),
+        ("完成日期", "2026-12-29"),
     ]
     for label, value in lines:
         p = doc.add_paragraph()
@@ -430,23 +430,24 @@ def add_appendix(doc):
     add_runs(p, "附录 A  交付物与验证证据索引", size=20, bold=True, color=NAVY)
 
     add_paragraph(doc, "本附录汇总最终交付物与关键验证证据的路径，便于评阅时按图索骥。所有路径均相对仓库根目录。", indent=True)
+    add_paragraph(doc, "编号说明：正文中的任务与决策均用名称表述；RQ1–RQ3 为研究问题编号，FR/BR 为功能需求/业务规则编号，G1/G4 为阶段检查点。完整任务编号与技术角色见 docs/planning/，决策记录见 docs/decisions.md。", size=9.2, color=GRAY)
 
     rows = [
         ["类别", "关键文件 / 证据", "说明"],
         ["建库与 ETL", "sql/run_all.sql、sql/005–080、etl/import_dump.py、docs/rebuild_log.md", "张惜惟、殷启超、刘子城的正式脚本；真实导入 28,294 行，post_tag 1,596，重跑不翻倍；防 XXE"],
         ["数据剖析", "docs/profiling/content.md、user_interaction.md、lookups.md、derived_inputs.md、docs/data.md", "8 核心 XML；无查找/审核 XML；Tags `<a><b>`；Users 无 email_hash/profile_image_url/age；votes.post_id 孤儿 242"],
         ["派生与分析", "sql/030、analysis/RQ1..3.sql、docs/analysis_results.md", "真实结果；RQ2 修复 NULL 分组后 false=1,001/true=227"],
-        ["B6 对象", "sql/050/060/070、tests/b6_objects_tests.sql、docs/report/06", "6 视图 + 4 过程 + 3 触发器 + 1 函数（含 080 对象）；真实数据 5 节 PASS"],
+        ["视图/过程/触发器对象", "sql/050/060/070、tests/b6_objects_tests.sql、docs/report/06", "6 视图 + 4 过程 + 3 触发器 + 1 函数（含 080 对象）；真实数据 5 节 PASS"],
         ["安全", "sql/080、tests/security_tests.sql、docs/security.md", "5 个 NOLOGIN 角色；v_users_public 7 列；v_audit_public 隐藏 detail；敏感更新审计不记值"],
         ["前端", "web/、tests/smoke_web.py、docs/screenshots/real_*.png", "动态对象发现；真实数据 26 个对象；18 项冒烟 PASS"],
         ["性能", "sql/040、docs/performance.md、docs/report/08", "19 个 B-tree；4 组 EXPLAIN；53 个索引（含 PK/UK/030 局部索引/殷启超的 19 个）"],
-        ["分工/决策", "docs/planning/b-c-split.md、docs/decisions.md、CHANGELOG.md", "B6 转交刘子城；22/27 表口径；真实数据验证与 RQ2 修复（D-029）"],
+        ["分工/决策", "docs/planning/b-c-split.md、docs/decisions.md、CHANGELOG.md", "视图、过程与触发器任务转交刘子城；22/27 表口径；真实数据验证与 RQ2 采纳状态空值处理"],
         ["AI 贡献", "ai-log/A.md、B.md、C.md、summary.md", "逐条记录工具、提示、去向、采纳与验证；详见第 11 章"],
         ["验收", "docs/acceptance.md、README.md", "逐条验收证据；两套独立环境验证矩阵；G4 主库待确认"],
         ["数据许可", "docs/data.md、随包 license.txt（不随仓库分发原始数据）", "社区镜像；SHA-256 8cfd761b…57000；CC BY-SA 归属；原始数据不入 Git"],
     ]
     add_table(doc, rows)
-    add_paragraph(doc, "版本与来源说明：本报告依据 2026-03-31 社区镜像 bioacoustics 数据编写；数据最晚活动时间存在略晚于发布日期的记录（A2/B2 发现），因此版本描述以压缩包名称为准并保留异常说明。", size=9.2, color=GRAY)
+    add_paragraph(doc, "版本与来源说明：本报告依据 2026-03-31 社区镜像 bioacoustics 数据编写；数据最晚活动时间存在略晚于发布日期的记录（内容域与用户互动域剖析发现），因此版本描述以压缩包名称为准并保留异常说明。", size=9.2, color=GRAY)
 
 
 def main():

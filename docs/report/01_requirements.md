@@ -1,7 +1,7 @@
 # 1 需求分析
 
-- 撰写：张惜惟（A9）；对应 A3；版本：2026-12-31
-- 说明：本章是 `docs/requirements.md` 的报告稿；详细编号、追溯矩阵与评审状态以该文件为准。B2/C1、B3 `020`、B4 `005+ETL`、B5 `040`、B6 `050/060/070`（刘子城接管）、B7 与刘子城的实现均已合入 `main`；真实 bioacoustics 数据已在独立测试库跑通建库→导入→安全/RQ/前端；主库 `sedb` 是否最终导入仍待确认。
+- 撰写：张惜惟；对应需求分析；版本：2026-12-29
+- 说明：本章是 `docs/requirements.md` 的报告稿；详细编号、追溯矩阵与评审状态以该文件为准。用户互动域剖析、查找与派生输入剖析、用户互动域建表 `020`、005 暂存层与 ETL 导入、索引与性能 `040`、视图、过程与触发器 `050/060/070`（刘子城接管）、从零重建与刘子城的实现均已合入 `main`；真实 bioacoustics 数据已在独立测试库跑通建库→导入→安全/RQ/前端；主库 `sedb` 是否最终导入仍待确认。
 
 ## 1.1 背景与目标
 
@@ -36,7 +36,7 @@
 | 编号 | 需求 | 验收证据 |
 |---|---|---|
 | FR-01 | 批次导入 8 个核心 XML；记录批次、行数、耗时、校验值；失败可重跑且不翻倍 | 殷启超的 ETL、`import_batch`、`docs/etl.md` |
-| FR-02 | 字段级可追溯：源属性→目标列→类型→可空→转换→约束/备注 | A4 数据字典；3 个字段抽样回查 |
+| FR-02 | 字段级可追溯：源属性→目标列→类型→可空→转换→约束/备注 | 字段映射与数据字典；3 个字段抽样回查 |
 | FR-03 | 完整性：PK/FK/UK/CHECK；跨行规则用触发器/过程；异常隔离 | 张惜惟的 010/015；殷启超的 020/025；刘子城的 050/060/070；测试记录 |
 | FR-04 | 标签规范化：Posts.Tags 拆成 post_tag；兼容双格式；可反查与共现 | `post_tag`、`tags`；RQ1 |
 | FR-05 | 支撑 RQ1–RQ3 的查询与结果留存 | 刘子城的分析 SQL、`analysis_job/result`、殷启超的索引/过程 |
@@ -78,7 +78,7 @@
 - 输入：`users(creation_date, reputation)`、`posts(owner_user_id, post_type_id, creation_date)`、`comments(user_id)`、`badges(user_id)`、`votes(user_id)`、`post_history(user_id)`，以及 `user_activity_summary`。
 - 输出：按注册年份/声望/徽章分段的用户数、人均问题/回答/评论/徽章/投票；只输出公开字段。
 - 口径：以 users 左连接，保留零活跃用户；不用源计数字段代替聚合；敏感字段只用 `v_users_public`。
-- 数据限制（B2）：Votes 11,069 行中仅 8 行有 `user_id`（6 BountyStart、2 Favorite），其余 11,061 行为 NULL；RQ3 主指标用注册年份/声望/徽章、问题/回答/评论，`vote_given_count` 只作最小口径并在报告中注明（D-017）。
+- 数据限制：Votes 11,069 行中仅 8 行有 `user_id`（6 BountyStart、2 Favorite），其余 11,061 行为 NULL；RQ3 主指标用注册年份/声望/徽章、问题/回答/评论，`vote_given_count` 只作最小口径并在报告中注明。
 - 验收：`analysis/RQ3_user_growth.sql`（刘子城已实现）。
 
 ## 1.7 业务规则
@@ -92,13 +92,13 @@
 | BR-05 | `owner_display_name` / `user_display_name` 是历史快照 | 字典；触发器/ETL |
 | BR-06 | 许可：`content_license` 覆盖 posts/comments/post_history；PostHistory 缺失按 NULL；保留 CC BY-SA 归属 | 张惜惟的 010；刘子城的视图/前端 |
 | BR-07 | 审核/公告文件存在才建 5 表；当前不建空表，22 张基线 | 字典/ER；殷启超的可选扩展 |
-| BR-08 | 隐私最小化：users 敏感字段不进入只读前端；研究输出聚合/公开字段；真实 Users 无 `email_hash`/`profile_image_url`，不造空列 | 刘子城的 080/安全测试（已按 B2 修正并入 main） |
+| BR-08 | 隐私最小化：users 敏感字段不进入只读前端；研究输出聚合/公开字段；真实 Users 无 `email_hash`/`profile_image_url`，不造空列 | 刘子城的 080/安全测试已按真实 Users 字段修正并入 `main` |
 
 ## 1.8 追溯与假设
 
 - 需求到表/列的追溯矩阵见 `docs/requirements.md` §7；张惜惟负责的域内字段映射见 `docs/data_dictionary_content.md`，全库索引见 `docs/data_dictionary.md`。
 - 当前采用 **22 张基线**；若课程要求 27 张且能提供审核公告 XML，按 BR-07 扩展。
-- **脚本顺序**：任务书要求 005→010→020→030，但 010 的 4 个 users 外键与殷启超的 020 存在先后冲突。张惜惟把跨域外键放到 020 之后的 `015_content_user_fks.sql`；殷启超的 `run_all.sql` 已采用 `005→010→020→015→030→...`（D-022）。
-- **数据列口径**：真实 Posts 无 FavoriteCount/DeletionDate，Tags 无 IsModeratorOnly/IsRequired；正式 010 不建这些列。**Users.xml 实际无 EmailHash/ProfileImageUrl/Age**；刘子城的 080 已按 B2 修正、B6 `050` 已从 `v_question_detail` 移除 `favorite_count`，相关脚本均已合入 `main`（D-008/D-016/D-023/D-028）。
-- **站点假设**：当前为社区镜像；如必须使用 Archive.org 官方原包，需重跑 A2/C1（D-015）。
+- **脚本顺序**：任务书要求 005→010→020→030，但 010 的 4 个 users 外键与殷启超的 020 存在先后冲突。张惜惟把跨域外键放到 020 之后的 `015_content_user_fks.sql`；殷启超的 `run_all.sql` 已采用 `005→010→020→015→030→...`（015 补内容域到 users 的跨域外键）。
+- **数据列口径**：真实 Posts 无 FavoriteCount/DeletionDate，Tags 无 IsModeratorOnly/IsRequired；正式 010 不建这些列。**Users.xml 实际无 EmailHash/ProfileImageUrl/Age**；刘子城的 080 已按真实 Users 字段修正，视图、过程与触发器 `050` 已从 `v_question_detail` 移除 `favorite_count`，相关脚本均已合入 `main`。
+- **站点假设**：当前为社区镜像；如必须使用 Archive.org 官方原包，需重跑内容域剖析、查找与派生输入剖析。
 - 殷启超/刘子城的实现已合并并使用本章的 requirements/ER；刘子城已在 `c-finish` 补接口核对结论（通过，`docs/reviews.md` §4）；**殷启超对本章的逐条书面评审记录仍待殷启超本人补**，本报告稿不伪造殷启超的签收。

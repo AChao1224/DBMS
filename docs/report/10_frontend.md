@@ -1,6 +1,6 @@
 # 第 10 章  前端展示（只读列表）
 
-- owner：刘子城；任务：C5（前端）、C7（报告第 10 章）
+- owner：刘子城；任务：前端展示、报告第 10 章
 - 对应实现：`web/app.py`、`web/templates/`、`web/static/`、`tests/smoke_web.py`
 - 对应文档：`docs/frontend.md`
 - 状态：**已完成**。真实 bioacoustics 数据独立库上 18 项冒烟全部通过（`docs/test-results/c-real-web-smoke.txt`）；殷启超在 PG16.10 真实测试库上通过（`docs/test-results/b-b4-integration.md`）
@@ -38,7 +38,7 @@
 - 20 张基表：张惜惟的 10 张内容域表 + 殷启超的 4 张非敏感表（`badges`、`votes`、`vote_types`、`close_reason_types`）+ 刘子城的 6 张（`tag_stats`、`tag_cooccurrence`、`user_activity_summary`、`analysis_job`、`analysis_result`、`import_batch`）；
 - 6 个视图：4 个查询视图（`v_question_detail`、`v_tag_usage`、`v_user_activity`、`v_import_qc`）+ 2 个脱敏视图（`v_users_public`、`v_audit_public`）。
 
-`users` 与 `audit_log` 基表不显示：它们对 `web_ro` 没有 SELECT 权限；页面也不应通过应用层“隐藏”来弥补数据库授权错误——权限边界在数据库，应用只负责按权限展示（方案 A，D-003）。在真实 bioacoustics 数据上冒烟确认：首页列出 26 个对象，`/object/users` 与 `/object/audit_log` 返回 404，`v_users_public` 页面不出现任何敏感列名。
+`users` 与 `audit_log` 基表不显示：它们对 `web_ro` 没有 SELECT 权限；页面也不应通过应用层“隐藏”来弥补数据库授权错误——权限边界在数据库，应用只负责按权限展示（方案 A）。在真实 bioacoustics 数据上冒烟确认：首页列出 26 个对象，`/object/users` 与 `/object/audit_log` 返回 404，`v_users_public` 页面不出现任何敏感列名。
 
 ## 10.4  分页、显示与安全实现
 
@@ -64,11 +64,11 @@
 - `real_object_v_users_public.png`：脱敏用户视图 7 列（仅公开字段）；
 - `real_object_v_question_detail.png`：问题详情视图（583 个问题，仅公开显示名与采纳摘要）。
 
-真实截图由本地 Flask 服务（`127.0.0.1:5055`）+ Edge 无头模式抓取，数据库为张惜惟、殷启超、刘子城的正式脚本 + B4 ETL 导入的 `sedb_c_real`。另保留合成夹具阶段的 `index.png`、`object_posts.png`、`object_v_users_public.png` 作为界面布局对照。**截图说明**：真实截图中的用户显示名属于 `v_users_public` 的公开列；报告正文不列真实用户名榜单，统计结论以 `docs/analysis_results.md` 与 `docs/test-results/` 为准。
+真实截图由本地 Flask 服务（`127.0.0.1:5055`）+ Edge 无头模式抓取，数据库为张惜惟、殷启超、刘子城的正式脚本 + ETL 导入的 `sedb_c_real`。另保留合成夹具阶段的 `index.png`、`object_posts.png`、`object_v_users_public.png` 作为界面布局对照。**截图说明**：真实截图中的用户显示名属于 `v_users_public` 的公开列；报告正文不列真实用户名榜单，统计结论以 `docs/analysis_results.md` 与 `docs/test-results/` 为准。
 
 ## 10.6  真实数据验证
 
-在真实 bioacoustics 数据独立库 `sedb_c_real`（张惜惟、殷启超、刘子城的正式脚本 + B4 ETL）上，`python tests/smoke_web.py` 18 项全部通过：
+在真实 bioacoustics 数据独立库 `sedb_c_real`（张惜惟、殷启超、刘子城的正式脚本 + ETL 导入）上，`python tests/smoke_web.py` 18 项全部通过：
 
 - 首页 200，列出 26 个对象；存在 `v_users_public`；不直接列出 `users`/`audit_log` 基表；
 - `/healthz` 返回 ok；
@@ -87,7 +87,7 @@
 3. 宽表（`posts` 21 列）横向滚动，窄屏体验一般；字段级隐藏由视图负责，不在应用层做脱敏；
 4. 未做登录认证与多用户会话；默认绑定 `127.0.0.1`，仅课程演示；
 5. 使用 Flask 开发服务器；长期运行可换 waitress/gunicorn（不在本任务范围）；
-6. 若改为评审方案 B（`web_ro` 仅视图），需为每张待展示表建只读视图并调整对象发现说明；当前实现是方案 A（D-003）。
+6. 若改为评审方案 B（`web_ro` 仅视图），需为每张待展示表建只读视图并调整对象发现说明；当前实现是方案 A。
 
 ## 10.8  结论
 
