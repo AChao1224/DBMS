@@ -4,6 +4,29 @@
 
 维护约定：每次提交 / 合并后在**顶部**新增对应分支 / 日期的条目，注明类型（新增 / 变更 / 修复 / 文档 / 数据）与提交短哈希；不要只写“update”。
 
+## 2026-12-31 — `main`（合并 `c-b6`，并在 PostgreSQL 16 上复跑）
+
+包含提交：`438cf8c`（C 接管 B6）、`f51ed5a`（合并提交）。
+
+### 变更
+
+- 将 `c-b6` 合入 `main`：`050_views_query.sql`、`060_procedures.sql`、`070_triggers.sql`、`tests/b6_objects_tests.sql`、`080` 按真实 users 字段修正、报告第 6 章/PPT 第 8 页、`docs/planning/b-c-split.md` 等。
+- 对象总账更新为 **6 视图 + 4 过程 + 3 触发器 + 1 函数**（另有 3 个触发器支撑函数，不计入总账）。
+- 新增 [`docs/test-results/b-b6-pg16-integration.md`](docs/test-results/b-b6-pg16-integration.md)。
+
+### 验证
+
+- B 在 Windows PostgreSQL 16.10 上用临时 worktree 运行 `bash tests/fixtures/run_c_local.sh sedb_c_test`，**exit 0**。
+- `ALL SECURITY TESTS PASSED`；`ALL B6 TESTS PASSED`；视图、过程幂等/重算、`sp_run_analysis` 五种情形、触发器、孤儿报告均通过。
+- 这是合成夹具验证；A 的正式 `010`、B 的正式 `020`、真实 bioacoustics 数据仍需在 B4 完成后重跑。
+
+### 待办
+
+- [ ] A 的 `010` / ER / 数据字典 / requirements 仍未进入仓库，阻塞 B3/B4/B6 正式联调。
+- [ ] B 的 `020`、`005`、B4 ETL、`040` 索引与真实数据复跑。
+- [ ] 两份 Word 分工方案及生成脚本中 B6 仍写为 B 负责；需确认后更新并重新生成。
+- [ ] 真实数据上的 B6/RQ/前端验证，以及 `docs/test-results/` 更新。
+
 ## 2026-12-31 — `c-b6`（C 接管 B6；080 按真实 users 字段修正）
 
 包含提交：分支 `c-b6` 上的 B6 实现与文档提交（见 `git log`；本条目也是该分支的提交之一）。
