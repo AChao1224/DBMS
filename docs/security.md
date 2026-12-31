@@ -3,7 +3,7 @@
 - owner：C
 - 对应任务：C4（安全与隐私）
 - 对应实现：`sql/080_security.sql`、`tests/security_tests.sql`
-- 状态：安全方案与脚本已实现并本地验证（合成数据，PostgreSQL 14.25）；待 A/B 确认 D-003/D-004/D-008/D-010 后并入总报告
+- 状态：安全方案与脚本已实现并本地验证（合成数据，PostgreSQL 14.25）；`c-b6` 已按 B2 真实 Users 字段修正 080（删除 `email_hash` / `profile_image_url` 引用，D-016），B6 的例程（050/060/070）已由 C 实现并验证；待 A 的 010、B 的 020 / ETL 正式联调后并入总报告
 - 相关：`docs/decisions.md`、`docs/derived_design.md`、`docs/frontend.md`
 
 ## 1  目标与边界
@@ -22,14 +22,14 @@
 
 | 资产 | 位置 | 敏感级别 / 原因 | 处理 |
 |---|---|---|---|
-| 用户个人资料 | `users.about_me`、`location`、`website_url`、`email_hash`、`profile_image_url`、`last_access_date`、`account_id` | 高：简介 / 地理位置 / 外链可到个人，邮箱哈希与账号 ID 可关联到其他站点，最近访问时间属于活动轨迹 | 不进入 `v_users_public`；`web_ro`/`analyst_ro` 不能直接读 `users` 基表；审计其变更（`account_id` 不在审计列表） |
+| 用户个人资料 | 真实字段（B2，D-016）：`about_me`、`location`、`website_url`、`last_access_date`、`account_id`；本数据集**没有** `email_hash` / `profile_image_url` / `age` | 高：简介 / 地理位置 / 外链可到个人，账号 ID 可关联到其他站点，最近访问时间属于活动轨迹 | 不进入 `v_users_public`；`web_ro`/`analyst_ro` 不能直接读 `users` 基表；审计其变更（`about_me`、`location`、`website_url`、`last_access_date`；`account_id` 不在审计列表） |
 | 用户显示名 / 声望 / 注册时间等 | `users.display_name`、`reputation`、`creation_date`、`views`、`up_votes`、`down_votes` | 中：公开资料，但可与其他数据组合识别个人 | 通过 `v_users_public` 只读视图对 `analyst_ro`/`web_ro` 开放 |
 | 帖子正文 / 评论 / 修订历史 | `posts.body`、`comments.text`、`post_history.text`、`post_history.comment` | 中：内容本身公开，但可能含他人隐私或恶意 HTML | 只读；前端转义输出；原样保存不改写 |
 | 审计日志 | `audit_log`（含 `detail.changed_columns`） | 中：可推断用户资料何时被修改；不含原值 | `auditor` 可读基表；前端读 `v_audit_public`（隐藏 `detail`）；其他角色不可读 |
 | 导入血缘 | `import_batch`（批次、文件、哈希、行数） | 低：暴露本机路径 / 文件名 | 仅 web/analyst/auditor 只读；不暴露连接凭据 |
 | 凭据 | 连接串、口令、SSH 私钥 | 高 | 不入库、不入 Git；通过环境变量 / 本地文件管理 |
 
-> 说明：评审 §6 提醒 `age` 等 `Users` 属性也可能在源文件中出现。本方案当前 `users` 模型不含 `age`；若 B 的 `020` 实际含该列，应把它加入 `v_users_public` 的排除清单与审计触发器（见第 9 节）。
+> 说明：B2 已实测确认（2026-03-31 社区镜像）`Users` 不含 `EmailHash`、`ProfileImageUrl`、`Age`（D-016）。080 的审计触发器已删除前两列的引用；若换官方 Archive.org 包或站点、实际 `users` 出现这些列，应把它们加入 `v_users_public` 的排除清单与审计触发器的 `UPDATE OF` 列表（见第 9 节）。
 
 ## 3  角色与权限模型
 
@@ -39,9 +39,9 @@
 |---|---|---|---|
 | `db_owner` | 建库 / 迁移 / 运维 | schema `public` 的 USAGE + CREATE；现有表 / 序列 / 函数的 ALL PRIVILEGES | 不作为前端或分析的日常连接账号 |
 | `etl_writer` | 导入与刷新 | 核心表 14 张 `SELECT/INSERT/UPDATE/DELETE`；`stg_*` 表 `SELECT/INSERT/UPDATE/DELETE/TRUNCATE`；`import_batch` 的 `SELECT/INSERT/UPDATE`；序列 USAGE；刷新过程 EXECUTE | 无 DDL；不能读 / 写 `audit_log`；不能读派生统计表（导入后由过程刷新）；不能调用 `sp_run_analysis` |
-| `analyst_ro` | 研究分析 | 20 张非敏感基表 `SELECT`；`v_users_public` 与 B 的 4 个查询视图 `SELECT`；派生统计 / 任务 / 结果表 `SELECT`；刷新过程与 `sp_run_analysis` EXECUTE | 不能读 `users` 基表、`audit_log` 基表、`v_audit_public`；不能直接写任何表（含 `analysis_job` / `analysis_result`） |
-| `web_ro` | 前端只读展示 | 20 张非敏感基表 `SELECT`；`v_users_public`、`v_audit_public` 与 B 的 4 个查询视图 `SELECT` | 不能读 `users` / `audit_log` 基表；不能写任何对象；无过程 EXECUTE |
-| `auditor` | 审计与质检 | `audit_log`、`import_batch`、`v_import_qc` 的 `SELECT`；`v_users_public`、`v_audit_public` 只读 | 不能读业务表 / 不能写 |
+| `analyst_ro` | 研究分析 | 20 张非敏感基表 `SELECT`；`v_users_public` 与 C 的 4 个查询视图（050）`SELECT`；派生统计 / 任务 / 结果表 `SELECT`；3 个刷新过程与 `sp_run_analysis` EXECUTE | 不能读 `users` 基表、`audit_log` 基表、`v_audit_public`；不能直接写任何表（含 `analysis_job` / `analysis_result`）；不能 EXECUTE `web_ro` 不可调用的例程 |
+| `web_ro` | 前端只读展示 | 20 张非敏感基表 `SELECT`；`v_users_public`、`v_audit_public` 与 C 的 4 个查询视图（050）`SELECT` | 不能读 `users` / `audit_log` 基表；不能写任何对象；不能 EXECUTE 任何刷新 / 分析 / 质检例程 |
+| `auditor` | 审计与质检 | `audit_log`、`import_batch`、`v_import_qc` 的 `SELECT`；`v_users_public`、`v_audit_public` 只读；可 EXECUTE `fn_orphan_report` | 不能读业务表 / 不能写 |
 
 补充约定：
 
@@ -77,7 +77,7 @@ SELECT u.id, u.display_name, u.reputation, u.creation_date,
 FROM users AS u;
 ```
 
-隐藏的列：`account_id`、`about_me`、`location`、`website_url`、`email_hash`、`profile_image_url`、`last_access_date`。`web_ro` 与 `analyst_ro` 均**无 `users` 基表 SELECT 权限**，只能通过该视图读取公开字段。
+隐藏的列（按真实 Users 字段，D-016）：`account_id`、`about_me`、`location`、`website_url`、`last_access_date`；本数据集不存在 `email_hash` / `profile_image_url`，视图定义中也没有引用它们。`web_ro` 与 `analyst_ro` 均**无 `users` 基表 SELECT 权限**，只能通过该视图读取公开字段；`tests/security_tests.sql` 还检查该视图仅暴露约定的 7 个公开列。
 
 ### 4.2  `v_audit_public`
 
@@ -98,7 +98,7 @@ FROM audit_log AS a;
 
 ## 5  审计：`trg_users_audit`
 
-- 触发时机：`users` 的 `AFTER UPDATE OF about_me, location, website_url, email_hash, profile_image_url, last_access_date`；
+- 触发时机：`users` 的 `AFTER UPDATE OF about_me, location, website_url, last_access_date`（真实 Users 无 `email_hash` / `profile_image_url`，D-016）；
 - 实现：`users_audit_fn()`，`SECURITY DEFINER`，`SET search_path = public, pg_temp`；函数由触发器调用，`REVOKE ALL ... FROM PUBLIC`；
 - 写入：`audit_log(actor=session_user, action='UPDATE_SENSITIVE', object_type='users', object_id=NEW.id::text, detail='{"changed_columns":[...]}')`；
 - 不写旧值/新值；如果本次 UPDATE 没有实际改变任何敏感列（值相同），函数直接返回，不写日志；
@@ -126,7 +126,7 @@ FROM audit_log AS a;
 
 - 不建 22 张“一表一视图”全覆盖；`web_ro` 可直接 SELECT 非敏感基表；
 - `users`、`audit_log` 两张含敏感字段的表用脱敏视图替代；
-- 前端页面展示的“对象”由数据库实际授权决定，不硬编码；在 22 张基线表 + B 的 4 个查询视图全部存在时，`web_ro` 可见 **26 个对象** = 20 张基表 + 6 个视图（`v_question_detail`、`v_tag_usage`、`v_user_activity`、`v_import_qc`、`v_users_public`、`v_audit_public`）；
+- 前端页面展示的“对象”由数据库实际授权决定，不硬编码；在 22 张基线表 + C 的 4 个查询视图（050）全部存在时，`web_ro` 可见 **26 个对象** = 20 张基表 + 6 个视图（`v_question_detail`、`v_tag_usage`、`v_user_activity`、`v_import_qc`、`v_users_public`、`v_audit_public`）；B6 转 C 后这 4 个查询视图由 C 实现并已在夹具上验证；
 - `users` 与 `audit_log` 基表不出现在清单中，分别由 `v_users_public`、`v_audit_public` 展示；`v_audit_public` 隐藏 `detail`；
 - 如果后续评审决定不要新增 `v_audit_public`，则 `web_ro` 只剩 25 个对象，且前端不再展示审计数据——需同步更新 `docs/frontend.md` 与报告的口径；**不要**为了让页面“表数变多”而给 `web_ro` 授 `users`/`audit_log` 基表权限。
 
@@ -138,14 +138,15 @@ FROM audit_log AS a;
 4. 研究结果的发布（PPT、报告）以聚合结果为主；若要给出具体用户案例，使用 `v_users_public` 中的公开字段并说明来源；
 5. AI 辅助生成的本文件与代码已在 `ai-log/C.md` 记录；最终安全结论需小组人工确认。
 
-## 9  与 B 的接口约定（安全相关）
+## 9  与 B / A 的接口约定（安全相关）
 
-1. `sp_refresh_tag_stats`、`sp_refresh_tag_cooccurrence`、`sp_refresh_user_activity`、`sp_run_analysis` 必须以 `SECURITY DEFINER` 实现（函数 / 过程所有者 = 对象所有者 / 运维账号）。**原因**：080 只授予 `etl_writer` / `analyst_ro` 这些过程的 `EXECUTE`，没有授予派生表 / `analysis_job` / `analysis_result` 的 INSERT/UPDATE 权限；若过程是 SECURITY INVOKER，调用会因权限不足失败。若小组决定不用 SECURITY DEFINER，需在 080 给对应角色补对象级写权限，并重新评审最小权限；
-2. `sp_run_analysis` 写 `analysis_job.requested_by` 时用 `session_user`（不是 `current_user`），否则审计 / 任务归属会记到过程所有者；
-3. B 的 4 个查询视图不得包含 `users` 的敏感列；`v_question_detail` 等视图若使用 `display_name` 等公开字段可接受；
+1. C 已在 060 以 `SECURITY DEFINER` 实现 `sp_refresh_tag_stats`、`sp_refresh_tag_cooccurrence`、`sp_refresh_user_activity`、`sp_run_analysis`、`fn_orphan_report`（函数 / 过程所有者 = 对象所有者 / 运维账号）。**原因**：080 只授予 `etl_writer` / `analyst_ro` 这些例程的 `EXECUTE`，没有授予派生表 / `analysis_job` / `analysis_result` 的 INSERT/UPDATE 权限；若例程是 SECURITY INVOKER，调用会因权限不足失败。`060` 与 `080` 都已对所需的 5 个例程收回 `PUBLIC` 的默认 EXECUTE，再按角色授权；
+2. `sp_run_analysis` 写 `analysis_job.requested_by` 用 `session_user`（不是 `current_user`），否则审计 / 任务归属会记到过程所有者（已实现）；
+3. C 的 4 个查询视图（050）不包含 `users` 的敏感列（已实现并测试）；`v_user_activity` 只取公开字段，`v_question_detail` 只取 `users.display_name`；`v_import_qc` 不包含 `note` / `source_file`；
 4. B 的 ETL 必须：流式解析、禁 DTD / 外部实体、参数化 SQL / COPY、凭据用环境变量、导入脚本不打印连接串；`stg_*` 前缀与 `080` 动态授权约定一致；
-5. B 的 `users` 列若增删（如 `age`、`last_access_date` 改名），需同步 080 的审计列、`v_users_public` 列、`tests/security_tests.sql` 的敏感列清单；
-6. `fn_orphan_report` 若最终保留，由 B 提供；C 的 080 已写“存在则授权”的分支。
+5. B 的 `users` 列若增删（例如换用官方 Archive.org 包后出现 `email_hash` / `profile_image_url` / `age`），需同步 080 的审计 `UPDATE OF` 列表、`v_users_public` 列、`tests/security_tests.sql` 的敏感列清单；当前真实数据没有这些列（D-016）；
+6. `fn_orphan_report` 已由 C 在 060 实现（17 项隐含外键检查），080 将其 EXECUTE 授予 `etl_writer` / `analyst_ro` / `auditor`；
+7. **A 的 010 / ER / 数据字典与 B 的 020 尚未落地**（D-021）：安全测试目前基于合成夹具的预期列名 + B2 的真实 users 字段；正式脚本落地后需在 PostgreSQL 16 重跑全部安全测试。
 
 ## 10  安全测试与证据
 
@@ -157,13 +158,13 @@ psql -d sedb -v ON_ERROR_STOP=1 -f tests/security_tests.sql
 
 覆盖内容：
 
-1. 静态权限矩阵（web_ro / analyst_ro / etl_writer / auditor；含 schema、表、过程 EXECUTE）；
-2. 脱敏视图列检查（`v_users_public` 不含 7 个敏感列；`v_audit_public` 不含 `detail`）；
+1. 静态权限矩阵（web_ro / analyst_ro / etl_writer / auditor；含 schema、表、例程 EXECUTE；验证 `web_ro` 不能执行刷新/分析/质检例程、`etl_writer` 不能调用 `sp_run_analysis`，以及 PUBLIC 默认权限已被收回）；
+2. 脱敏视图列检查（`v_users_public` 不含真实敏感列且只暴露约定的 7 列；`v_audit_public` 不含 `detail`）；
 3. `web_ro` 实际访问：读取 `users` / `audit_log` 被拒（`insufficient_privilege`），读取 `posts` / `v_users_public` / `v_question_detail` 成功；
 4. `etl_writer` 更新 `users.location` 成功并触发审计（事务内验证后回滚）；
 5. 非敏感更新不写审计，敏感更新写审计且不含原值。
 
-本地结果（合成数据）：**全部通过**，输出见 `docs/test-results/c-local-validation.md`。合并前需用 A/B 的正式 `010/020/050/060/070` 脚本在 PostgreSQL 16 重跑一次。
+本地结果（合成数据，PostgreSQL 14.25）：`tests/security_tests.sql` 5 节与 `tests/b6_objects_tests.sql` 5 节**全部通过**，输出见 `docs/test-results/c-local-validation.md` 与 `c-local-validation.log`。合并前需用 A 的 010、B 的 020 + C 的 `050/060/070/080` 在 PostgreSQL 16 重跑一次。
 
 ## 11  残余风险与后续
 

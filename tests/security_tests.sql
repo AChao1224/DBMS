@@ -3,7 +3,7 @@
 -- task  : C4
 -- file  : tests/security_tests.sql
 -- purpose: 验证 080_security.sql 的角色权限、脱敏视图与审计触发器。
--- requires: sql/010..080 全部执行完毕；B 的 4 个视图与 4 个过程/函数存在。
+-- requires: sql/010..080 全部执行完毕；C 的 050/060/070（B6 接管）与 080 的脱敏视图/审计触发器存在。
 -- run    : psql -d <db> -v ON_ERROR_STOP=1 -f tests/security_tests.sql
 -- notes  :
 --   * 脚本会使用 SET LOCAL ROLE / BEGIN..ROLLBACK，不修改持久数据；
@@ -83,12 +83,12 @@ BEGIN
         RAISE EXCEPTION 'FAIL: auditor 不应能直接 SELECT users';
     END IF;
 
-    -- B 的过程/函数存在性 + EXECUTE 授权
+    -- 例程存在性 + EXECUTE 授权（B6 已由 C 接管；060_procedures.sql）
     IF NOT EXISTS (
         SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE n.nspname = 'public' AND p.proname = 'sp_run_analysis'
     ) THEN
-        RAISE EXCEPTION 'FAIL: 缺少 sp_run_analysis（B 的 060_procedures.sql 未执行？）';
+        RAISE EXCEPTION 'FAIL: 缺少 sp_run_analysis（060_procedures.sql 未执行？）';
     END IF;
     IF EXISTS (
         SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -107,6 +107,26 @@ BEGIN
         RAISE EXCEPTION 'FAIL: etl_writer / analyst_ro 不能 EXECUTE 全部刷新过程';
     END IF;
 
+    -- web_ro 不应能调用刷新 / 分析 / 质检例程（PUBLIC 的默认 EXECUTE 必须被收回）
+    IF EXISTS (
+        SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public'
+          AND p.proname IN ('sp_refresh_tag_stats', 'sp_refresh_tag_cooccurrence',
+                            'sp_refresh_user_activity', 'sp_run_analysis', 'fn_orphan_report')
+          AND has_function_privilege('web_ro', p.oid, 'EXECUTE')
+    ) THEN
+        RAISE EXCEPTION 'FAIL: web_ro 不应能 EXECUTE 刷新/分析/质检例程';
+    END IF;
+
+    -- etl_writer 不应能调用 sp_run_analysis（只对 analyst_ro 授权）
+    IF EXISTS (
+        SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public' AND p.proname = 'sp_run_analysis'
+          AND has_function_privilege('etl_writer', p.oid, 'EXECUTE')
+    ) THEN
+        RAISE EXCEPTION 'FAIL: etl_writer 不应能 EXECUTE sp_run_analysis';
+    END IF;
+
     RAISE NOTICE 'PASS: 静态权限矩阵（web_ro / analyst_ro / etl_writer / auditor）';
 END $$;
 
@@ -115,6 +135,7 @@ DO $$
 DECLARE
     v_n int;
 BEGIN
+    -- 真实 Users 字段（B2，D-016）：敏感列是 account_id / about_me / location / website_url / last_access_date
     SELECT count(*) INTO v_n
     FROM information_schema.columns
     WHERE table_schema = 'public'
@@ -123,6 +144,14 @@ BEGIN
                           'email_hash', 'profile_image_url', 'last_access_date');
     IF v_n > 0 THEN
         RAISE EXCEPTION 'FAIL: v_users_public 暴露了 % 个敏感列', v_n;
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'v_users_public'
+          AND column_name NOT IN ('id', 'display_name', 'reputation', 'creation_date',
+                                  'views', 'up_votes', 'down_votes')
+    ) THEN
+        RAISE EXCEPTION 'FAIL: v_users_public 出现了预期之外的列';
     END IF;
 
     SELECT count(*) INTO v_n

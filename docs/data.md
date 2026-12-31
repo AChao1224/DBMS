@@ -57,7 +57,7 @@
 - Stack Exchange 站点内容按 **CC BY-SA** 系列许可（2.5 / 3.0 / 4.0）提供；本 dump 整体按 **CC BY-SA 4.0** 许可；
 - 重新发布内容需要：注明来源 Stack Exchange 站点；直接链接到原问题；显示作者名并链接到原作者主页；不得使用 nofollow / 短链 / 重定向绕过；
 - 课程内部研究与报告引用时应注明“数据来自 Stack Exchange Data Dump（bioacoustics 站点，2026-03-31 社区镜像）”，并保留许可说明；
-- 个人资料（AboutMe、Location、WebsiteURL、EmailHash 等）只用于本地课程研究，不对外传播原始数据，不尝试重识别（与 `docs/security.md` 一致）。
+- 个人资料（本数据集实际含 AboutMe、Location、WebsiteURL、LastAccessDate、AccountId；**不含** EmailHash / ProfileImageUrl / Age，见 B2 报告）只用于本地课程研究，不对外传播原始数据，不尝试重识别（与 `docs/security.md` 一致）。
 
 > 说明：`license.txt` 与 `sede-and-data-dump-schema.md` 保留在本地解压目录中，不随 Git 提交；`docs/` 中记录了来源与许可要点。
 

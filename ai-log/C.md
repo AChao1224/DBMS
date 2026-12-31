@@ -1,6 +1,6 @@
 # AI 贡献记录 — C 成员/任务
 
-- 记录人：C 任务分支（`c-deliver`）
+- 记录人：C 任务分支（`c-deliver` 已合入 `main`；当前 B6 工作分支 `c-b6`）
 - 工具 / 模型：DeepSeek Harness（deepseek-flash）
 - 说明：按总体方案附录 B 的模板逐条记录；**以下均为 AI 生成的初稿**，已做自动化本地验证（合成数据），但**尚未经小组成员人工复核**；采纳与最终修改情况由 C / 小组确认后在“人工修改/验证”列更新。
 
@@ -10,10 +10,11 @@
 | 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C2 派生与治理层设计 + DDL | “实现 C 任务” | `sql/030_derived_governance_schema.sql`；`docs/derived_design.md` | 初稿 | 自动化：建表/刷新/一致性核对通过（合成数据） | 7 表：tag_stats、tag_cooccurrence、user_activity_summary、analysis_job、analysis_result、import_batch、audit_log；`avg_score` 为生成列 |
 | 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C3 研究问题分析 SQL + 样例结果 | “实现 C 任务” | `analysis/RQ1_tag_cooccurrence.sql`、`RQ2_answer_quality.sql`、`RQ3_user_growth.sql`；`docs/analysis_results.md` | 初稿 | 自动化：以 analyst_ro 在合成夹具上执行成功；结果为合成样例，非真实 dump | 真实结果待数据；RQ 分工（D-006）待确认 |
 | 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C4 安全与隐私设计 / 脚本 / 测试 | “实现 C 任务” | `sql/080_security.sql`；`tests/security_tests.sql`；`docs/security.md` | 初稿 | 自动化：安全测试 5 节全部 PASS（合成数据）；待 PG16 + 正式 B 脚本复跑 | 采用评审方案 A；新增 `v_audit_public`（D-004）；B 过程需 SECURITY DEFINER（D-010） |
-| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C5 前端只读列表页 | “实现 C 任务” | `web/app.py`、`web/templates/`、`web/static/`、`web/requirements.txt`、`docs/frontend.md` | 初稿 | 自动化：`tests/smoke_web.py` 20 项 PASS；无头 Edge 截图 3 张（合成数据） | 动态对象发现 + 分页；`web_ro` 只读；敏感字段仅通过脱敏视图展示 |
+| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C5 前端只读列表页 | “实现 C 任务” | `web/app.py`、`web/templates/`、`web/static/`、`web/requirements.txt`、`docs/frontend.md` | 初稿 | 自动化：`tests/smoke_web.py` 18 项 PASS（B2 字段修正后；原 20 项见旧记录）；无头 Edge 截图 3 张（合成数据） | 动态对象发现 + 分页；`web_ro` 只读；敏感字段仅通过脱敏视图展示 |
 | 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C1 查找字典与派生输入剖析 | “实现 C 任务” | `tools/profile_c_inputs.py`；`docs/profiling/lookups.md`；`docs/profiling/derived_inputs.md`；`docs/profiling/generated/bioacoustics.stackexchange.com.md` | 初稿 + 真实数据回填 | 自动化：工具在 9 个合成 XML 上冒烟通过；**真实 dump 剖析已完成**（bioacoustics，2026-03-31 社区镜像）；查到 8 核心 XML、无查找表 XML；Tags 为 `<...>` 格式，工具已修复 | 见 `docs/data.md` 与 D-011；原始数据未入 Git |
 | 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C1 真实 dump 获取（用户问“dump 你能解决吗”） | “dump你能解决吗” | `docs/data.md`；`docs/profiling/generated/bioacoustics.stackexchange.com.md`；`tools/profile_c_inputs.py`（Tags 双格式解析、Tags.xml 对账、枚举完整取值） | 已采纳 | 自动化：经 `hf-mirror.com` 下载 1,893,635 字节 7z（SHA-256 `8cfd761b…`）；`py7zr` 解压；真实剖析运行通过；实测 Tags 全为 `<tag1><tag2>` 并修正工具 | archive.org / huggingface.co 在本机不可达；该数据集为社区镜像（非官方 Archive.org 原包），来源与限制已记录；C3/C5 真实入库结果仍待 B 的 ETL |
 | 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | 本地验证记录与测试夹具 | “实现 C 任务” | `tests/fixtures/*`；`docs/test-results/c-local-validation.md`、`.log`、`web-smoke-output.txt`；`docs/screenshots/*.png` | 初稿 | 自动化：整套脚本退出码 0；日志与截图已留档 | 合成验收夹具，合并前由 A/B 正式脚本替换 |
+| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | B6 接管：050 视图 / 060 过程 / 070 触发器；080 按真实 users 字段修正 | 用户转发 B 的《B_C剩余任务分配方案_给C.md》并说“继续” | `sql/050_views_query.sql`、`060_procedures.sql`、`070_triggers.sql`；`tests/b6_objects_tests.sql`；`docs/planning/b-c-split.md`；`docs/report/06_views_triggers_procedures.md`、`ppt_slide_08.md`；`080_security.sql`（删除 email_hash/profile_image_url 引用、收回 PUBLIC EXECUTE） | 已采纳（待人工复核） | 自动化：PG14.25 合成夹具上 `run_c_local.sh` 通过；安全测试 5 节、B6 测试 5 节全部 PASS；前端 18 项 PASS；080 修正后夹具/测试同步 | 依据 B2（D-016～D-018）；A 的 010 / B 的 020 仍未落地（D-021）；真实数据与 PG16 复跑待做 |
 
 ## 人工复核清单（C 成员填写）
 
@@ -22,8 +23,10 @@
 - [ ] `docs/security.md` 的敏感字段清单是否与真实 `Users.xml` 字段一致（如 `age`）？
 - [ ] 是否接受新增 `v_audit_public`（D-004），或改回“不展示审计日志”的口径？
 - [ ] `analysis/*.sql` 与三个 RQ 的定义是否一致；是否按 D-006 移交？
-- [ ] 取得真实 dump 后运行 `tools/profile_c_inputs.py` 并回填 C1 文档；
-- [ ] 用 A/B 正式脚本 + PostgreSQL 16 重新执行 `tests/fixtures/run_c_local.sh` 的等价流程与 `tests/smoke_web.py`。
+- [ ] B6 接管：确认 C 接管 050/060/070 与报告第 6 章/PPT 第 8 页（D-019）；确认 080 删除 `email_hash` / `profile_image_url`（D-016/D-008）；
+- [ ] 确认 B6 实现口径（D-020）：`sp_run_analysis` 代表性结果集、`trg_accept_answer_check` 的 ETL 顺序要求、`fn_orphan_report` 17 项检查；
+- [ ] 取得真实 dump 后运行 `tools/profile_c_inputs.py` 并回填 C1 文档（已完成一次，换站点/版本时重跑）；
+- [ ] 用 A 的正式 010、B 的正式 020/ETL + C 的 050/060/070/080，在 PostgreSQL 16 上重跑 `tests/security_tests.sql`、`tests/b6_objects_tests.sql`、`tests/smoke_web.py` 与 RQ1–RQ3。
 
 ## 说明
 

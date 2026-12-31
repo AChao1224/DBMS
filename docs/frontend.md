@@ -132,19 +132,19 @@ PASS: GET /object/posts?page=1 返回 200
 PASS: posts.body 的 HTML 被转义（未以原始标签输出）
 PASS: GET /object/posts?page=2 返回 200
 PASS: GET /object/v_users_public 返回 200
-PASS: v_users_public 页面不出现敏感列名 about_me / location / website_url / email_hash /
-      profile_image_url / last_access_date / account_id
+PASS: v_users_public 页面不出现敏感列名 about_me / location / website_url /
+      last_access_date / account_id（共 5 个真实敏感列）
 PASS: 带注入样式字符的对象名返回 404
 ALL WEB SMOKE TESTS PASSED
 ```
 
 完整输出见 `docs/test-results/web-smoke-output.txt`；截图命令与数据库验证见 `docs/test-results/c-local-validation.md`。
 
-**对象数口径（完整基线 + B 的 4 个查询视图都存在时）**：
+**对象数口径（完整基线 + C 的 4 个查询视图（050）都存在时）**：
 
 - `web_ro` 可见 20 张基表：A 的 10 张内容域表 + B 的 4 张（`badges`、`votes`、`vote_types`、`close_reason_types`）+ C 的 6 张（`tag_stats`、`tag_cooccurrence`、`user_activity_summary`、`analysis_job`、`analysis_result`、`import_batch`）；
-- 6 个视图：`v_question_detail`、`v_tag_usage`、`v_user_activity`、`v_import_qc`（B）+ `v_users_public`、`v_audit_public`（C）；
-- 合计 **26 个对象**；`users` 与 `audit_log` 的基表不出现在页面；若 B 的 4 个视图未建，数量相应减少（页面自动跟随，不需改代码）。
+- 6 个视图：`v_question_detail`、`v_tag_usage`、`v_user_activity`、`v_import_qc`（C 的 050，B6 接管）+ `v_users_public`、`v_audit_public`（C 的 080）；
+- 合计 **26 个对象**；`users` 与 `audit_log` 的基表不出现在页面；若 4 个查询视图未建，数量相应减少（页面自动跟随，不需改代码）。
 
 ## 6  局限与后续
 
