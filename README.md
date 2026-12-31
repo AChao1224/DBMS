@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 阶段：C 任务的实现已在分支 `c-deliver` 落地（派生与治理层、安全、前端、分析 SQL；C1 真实 dump 剖析待数据）；A/B 侧与总体文档口径待合入。
+- 阶段：C 任务的实现已在分支 `c-deliver` 落地（派生与治理层、安全、前端、分析 SQL）；C1 已用真实 dump（bioacoustics，2026-03-31 社区镜像）完成剖析；A/B 侧与总体文档口径待合入。
 - 计划规模：**22 张基线**（评审建议，待小组确认）：内容域 10 + 用户互动域 5 + 派生与治理域 7；审核/公告文件存在时可扩展为 27 张（见 `docs/review/plan-alignment-review.md` 与 `docs/decisions.md`）。
 - 三人分工：A 建模与需求、B 物理实现与性能、C 数据治理与交付；每人一块领域表组 + 一件跨领域任务。
 
@@ -24,7 +24,7 @@
 
 | 任务 | 实现 / 文档 | 状态 |
 |---|---|---|
-| C1 剖析 | `tools/profile_c_inputs.py`；[docs/profiling/lookups.md](docs/profiling/lookups.md)、[derived_inputs.md](docs/profiling/derived_inputs.md) | 工具与方法完成；真实 dump 待数据（D-011） |
+| C1 剖析 | `tools/profile_c_inputs.py`；[docs/profiling/lookups.md](docs/profiling/lookups.md)、[derived_inputs.md](docs/profiling/derived_inputs.md)；[真实报告](docs/profiling/generated/bioacoustics.stackexchange.com.md) | **已完成真实站点剖析**（bioacoustics，2026-03-31 社区镜像；8 核心 XML、无查找表/审核文件、Tags 为 `<tag1><tag2>`）；见 [docs/data.md](docs/data.md) |
 | C2 派生层 | [docs/derived_design.md](docs/derived_design.md)；`sql/030_derived_governance_schema.sql` | 已实现并本地验证（合成数据） |
 | C3 分析 SQL | `analysis/RQ1_tag_cooccurrence.sql`、`RQ2_answer_quality.sql`、`RQ3_user_growth.sql`；[docs/analysis_results.md](docs/analysis_results.md) | SQL 已实现；样例为合成数据 |
 | C4 安全 | [docs/security.md](docs/security.md)；`sql/080_security.sql`；`tests/security_tests.sql` | 已实现并本地验证 |
@@ -44,7 +44,8 @@ py make_task_plan_docx.py
 ## 数据来源
 
 - Stack Exchange Data Dump（Internet Archive 的 `stackexchange` 合集，按日期发布，XML 文件，通常打包为 7z）。
-- 官方 schema 文档：<https://meta.stackexchange.com/questions/2677>。
+- 本次实际用于 C1 的真实数据：`bioacoustics.stackexchange.com`，来自 `flymin/stackexchange_20260331` 社区镜像（数据截至 2026-03-31），经 `hf-mirror.com` 下载；来源、SHA-256、文件清单与许可说明见 [docs/data.md](docs/data.md)。本机无法访问 archive.org / huggingface.co，正式验收如要求官方原包需另行确认。
+- 官方 schema 文档：<https://meta.stackexchange.com/questions/2677>（dump 解压目录内也附带 `sede-and-data-dump-schema.md`）。
 - 原始数据、解压目录与连接串不进入 Git（见 `.gitignore`）。
 
 ## 实现阶段计划结构

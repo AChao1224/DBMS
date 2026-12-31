@@ -3,7 +3,7 @@
 - owner：C
 - 对应任务：C5（前端只读列表页）
 - 对应代码：`web/app.py`、`web/templates/`、`web/static/`、`tests/smoke_web.py`
-- 状态：已实现并在本地测试库验证（Flask test_client + 无头浏览器截图）；截图为**合成样例数据**，不是真实 dump
+- 状态：已实现并在本地测试库验证（Flask test_client + 无头浏览器截图）；截图为**合成样例数据**，不是真实 dump。真实 dump 已取得（bioacoustics，2026-03-31 社区镜像，见 `docs/data.md`），但尚未由 B 的 ETL 导入；导入后同一页面可直接展示真实数据（无需改代码）
 - 依赖：`sql/080_security.sql` 已执行；连接账号为 `web_ro` 角色的成员（见 `docs/security.md`）
 
 ## 1  目标与边界

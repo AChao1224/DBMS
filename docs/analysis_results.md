@@ -2,7 +2,7 @@
 
 - owner：C；任务：C3
 - 文件：`analysis/RQ1_tag_cooccurrence.sql`、`RQ2_answer_quality.sql`、`RQ3_user_growth.sql`
-- 状态：**SQL 已实现并在本地合成样例上验证**；真实 dump 的分析结果待数据到位后重跑（D-011）
+- 状态：**SQL 已实现并在本地合成样例上验证**；真实 dump 已取得（bioacoustics，2026-03-31 社区镜像），但尚未由 B 的 ETL 导入 A/B 正式表结构，故本文件仍为合成样例结果；真实 RQ 结果待导入后重跑（D-011 / D-015）
 - 环境：WSL Ubuntu 22.04 + PostgreSQL 14.25，合成夹具 `tests/fixtures/c_base_stub.sql`
 - 数据说明：**以下数字全部来自合成样例（5 用户、5 标签、5 问题、5 回答、11 条 post_tag、10 条投票等），不是真实 Stack Exchange 数据，不能作为研究结论引用**。真实数据到位后的更新方式见文末。
 

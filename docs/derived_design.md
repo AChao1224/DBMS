@@ -4,7 +4,7 @@
 - 对应任务：C2（派生与治理域设计 + DDL）、C3（分析 SQL）
 - 对应 DDL：`sql/030_derived_governance_schema.sql`
 - 状态：**设计已定，DDL 已实现**；本文件中的实现口径需 A/B 确认后并入总体设计文档
-- 依据：`docs/review/plan-alignment-review.md`（建议先按 22 张基线）、`docs/decisions.md`（D-001～D-013）
+- 依据：`docs/review/plan-alignment-review.md`（建议先按 22 张基线）、`docs/decisions.md`（D-001～D-015）、`docs/data.md`
 
 ## 1  范围与口径
 
@@ -26,6 +26,7 @@ C 主责 **派生与治理域 7 张表**：
 2. 派生统计**只基于核心表实际入库的行**计算，不采用 `Posts.AnswerCount` 等源计数字段（评审 §6 已提示源计数可能与实际不一致）；源计数与重算差异属于 A/B 的数据质量报告内容。
 3. `tag_stats.avg_score` 是**生成列**（`GENERATED ALWAYS AS ... STORED`，由 `score_sum / post_count` 计算，D-013）；B 的过程/触发器不得写该列。
 4. 派生表可随时 `TRUNCATE` 重建，不依赖人工输入；`import_batch` 与 `audit_log` 是过程/触发器写入的血缘与审计记录，不参与统计重算。
+5. **Tags 编码（真实数据实测，D-014）**：2026-03-31 社区镜像的 `Posts.Tags` 为 `<tag1><tag2>`（旧文档/旧 dump 为 `tag1|tag2`）。`post_tag` 的拆分由 B 的 ETL 负责，必须同时兼容两种格式；C 的派生层只读取已规范化的 `post_tag`，不直接解析原始字符串。若 B 误按 `|` 拆分，`tag_stats` / `tag_cooccurrence` 会把整串标签当成一个标签，派生统计全部失真。
 
 实体关系（只画本域与它直接依赖的基表）：
 
@@ -270,4 +271,5 @@ pending/running → cancelled（人工取消，写 finished_at）
 - 环境：WSL Ubuntu 22.04 + PostgreSQL 14.25、Python 3.13 + Flask 3.1.3 + psycopg 3.3.11（本机无 PostgreSQL 16，目标版本仍为 PG16，合并前需复跑）；
 - 合成样例：5 个用户、5 个标签、5 个问题、5 个回答、11 条 `post_tag` 等（见 `tests/fixtures/c_base_stub.sql`）；
 - 结果：`030` 与 `080` 执行通过；`tag_stats` / `tag_cooccurrence` / `user_activity_summary` 刷新结果与手工核对一致；3 个 RQ 查询以 `analyst_ro` 身份执行成功；审计触发器只记录敏感列变更；
-- 详细输出与命令见 `docs/test-results/c-local-validation.md`；这些是**合成数据**上的验证，不代表真实 Stack Exchange 数据的统计结果（C1 真实剖析待数据，D-011）。
+- C1 真实数据剖析已完成：`bioacoustics.stackexchange.com`（2026-03-31 社区镜像，8 核心 XML、无查找表/审核文件、Tags 为 `<tag1><tag2>`）；真实报告见 `docs/profiling/generated/bioacoustics.stackexchange.com.md` 与 `docs/data.md`；
+- 详细输出与命令见 `docs/test-results/c-local-validation.md`；C2–C5 的本地验证仍是**合成数据**上的验证，不代表真实站点的派生统计 / RQ 结果；真实入库与 RQ 需等 B 的 ETL 导入 A/B 正式表结构后重跑（C1 已不阻塞，D-011）。

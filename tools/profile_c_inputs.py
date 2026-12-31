@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -52,6 +53,26 @@ LICENSE_FILES = ["Posts.xml", "Comments.xml", "PostHistory.xml"]
 CORE_FILES = ["Posts.xml", "Users.xml", "Comments.xml", "Votes.xml",
               "Badges.xml", "PostHistory.xml", "PostLinks.xml", "Tags.xml"]
 TYPE_LABELS = {"1": "问题", "2": "回答"}
+
+
+def split_tags(value: str):
+    """拆分 Posts.Tags：兼容旧版 'a|b' 与 2026 社区版 '<a><b>' 两种编码。
+
+    返回 (tokens, format)，format ∈ {'angle', 'pipe', 'plain', 'empty'}。
+    依据：2026-03-31 社区镜像的 bioacoustics 站点 dump 全部为 '<tag1><tag2>'；
+    旧文档 / 旧 dump 为 'tag1|tag2'。导入器与 ETL 必须同时兼容两种格式。
+    """
+    s = value or ""
+    if "<" in s and ">" in s:
+        tokens = [m.strip() for m in re.findall(r"<([^<>]+)>", s)]
+        tokens = [t for t in tokens if t]
+        if tokens:
+            return tokens, "angle"
+    if "|" in s:
+        tokens = [t.strip() for t in s.split("|") if t.strip()]
+        return tokens, "pipe"
+    s = s.strip()
+    return ([s], "plain") if s else ([], "empty")
 
 
 def iter_rows(path: str):
@@ -140,7 +161,8 @@ def posts_profile(path: str, top_n: int) -> dict:
     info = {"exists": os.path.isfile(path), "rows": 0, "by_year": Counter(),
             "accepted_by_year": Counter(),
             "questions": 0, "answers": 0, "with_accepted": 0, "answers_per_q": Counter(),
-            "tag_freq": Counter(), "tagged_posts": 0, "blank_tags": 0, "tags_total": 0,
+            "tag_freq": Counter(), "tag_format": Counter(), "tagged_posts": 0,
+            "blank_tags": 0, "tags_total": 0,
             "tag_tokens": 0, "date_min": None, "date_max": None, "parse_error": None}
     if not info["exists"]:
         return info
@@ -170,27 +192,55 @@ def posts_profile(path: str, top_n: int) -> dict:
             if not tags.strip():
                 info["blank_tags"] += 1
                 continue
+            tokens, fmt = split_tags(tags)
+            if not tokens:
+                info["blank_tags"] += 1
+                continue
             info["tagged_posts"] += 1
-            parts = [p.strip() for p in tags.split("|")]
-            info["tags_total"] += len(parts)
-            for part in parts:
-                if part:
-                    info["tag_freq"][part] += 1
-                    info["tag_tokens"] += 1
+            info["tag_format"][fmt] += 1
+            info["tags_total"] += len(tokens)
+            for part in tokens:
+                info["tag_freq"][part] += 1
+                info["tag_tokens"] += 1
     except ET.ParseError as exc:
         info["parse_error"] = str(exc)
     info["top_tags"] = info["tag_freq"].most_common(top_n)
     return info
 
 
-def markdown_report(site_dir: str, top_n: int, lookups: dict, enums: list, licenses: dict, posts: dict) -> str:
+def tags_table_profile(path: str) -> dict:
+    """Tags.xml 的 TagName / Count 概况，用于和 Posts.Tags 对账（标签名孤儿 / Count 差异）。"""
+    info = {"exists": os.path.isfile(path), "rows": 0, "names": set(), "counts": {},
+            "dup_names": Counter(), "parse_error": None}
+    if not info["exists"]:
+        return info
+    try:
+        for attrs in iter_rows(path):
+            info["rows"] += 1
+            name = (attrs.get("TagName") or "").strip()
+            if not name:
+                continue
+            if name in info["names"]:
+                info["dup_names"][name] += 1
+            info["names"].add(name)
+            try:
+                info["counts"][name] = int((attrs.get("Count") or "0").strip() or 0)
+            except ValueError:
+                info["counts"][name] = None
+    except ET.ParseError as exc:
+        info["parse_error"] = str(exc)
+    return info
+
+
+def markdown_report(site_dir: str, top_n: int, lookups: dict, enums: list, licenses: dict,
+                    posts: dict, tags_table: dict) -> str:
     now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     lines: list[str] = []
     add = lines.append
 
     add("# C1 剖析报告：查找字典与派生输入\n")
     add(f"- 生成时间：{now}")
-    add(f"- 站点目录：`{os.path.abspath(site_dir)}`")
+    add(f"- 站点目录：`{site_dir}`")
     add(f"- 说明：由 `tools/profile_c_inputs.py` 生成；只读 XML、不连接数据库。")
     add("- 口径：公开 dump 的文件清单随版本而变；缺失文件以“实际清单”为准，不按 SEDE 全量 schema 推断。\n")
 
@@ -235,7 +285,7 @@ def markdown_report(site_dir: str, top_n: int, lookups: dict, enums: list, licen
         "按 docs/decisions.md 的 D-001：查找表由核心文件枚举值 + 官方 schema 名称种子化，或保留为空字典并记录。\n")
 
     add("## 3  枚举引用与查找表对账\n")
-    add("| 来源文件 | 属性 | 文件存在 | 行数 | 缺该属性行数 | 不同取值数 | 用到但查找表无定义 | 查找表定义但未用到 | 备注 |")
+    add("| 来源文件 | 属性 | 文件存在 | 行数 | 缺该属性行数 | 不同取值数 | 对账结果（查找表缺失时列实际取值） | 查找表定义但未用到 | 备注 |")
     add("|---|---|---|---:|---:|---:|---|---|---|")
     for src_file, attr, lookup_file in ENUM_SOURCES:
         info = enums[(src_file, attr)]
@@ -254,7 +304,8 @@ def markdown_report(site_dir: str, top_n: int, lookups: dict, enums: list, licen
             if info.get("parse_error"):
                 note += "；解析错误"
         else:
-            miss_text = "（查找表缺失，无法对账）"
+            used_items = ", ".join(f"{k or '(空)'}(n={v})" for k, v in info["used"].most_common())
+            miss_text = "（查找表缺失，无法对账）实际取值：" + (used_items or "无")
             unused_text = "—"
             note = f"缺少 `{lookup_file}`"
         add(f"| `{src_file}` | {attr} | 是 | {info['rows']} | {info['missing_attr']} | {len(used)} | "
@@ -284,6 +335,9 @@ def markdown_report(site_dir: str, top_n: int, lookups: dict, enums: list, licen
         add(f"- 创建时间范围（按 ISO 字符串比较）：{posts['date_min'] or '—'} ~ {posts['date_max'] or '—'}")
         add(f"- 带 Tags 的帖子：{posts['tagged_posts']}；空 Tags：{posts['blank_tags']}；"
             f"标签标记总数：{posts['tags_total']}（去空后 {posts['tag_tokens']}）；不同标签：{len(posts['tag_freq'])}")
+        fmt_text = ", ".join(f"{k}={v}" for k, v in posts["tag_format"].items()) or "—"
+        add(f"- Tags 编码（Posts.xml 中含 Tags 的帖子数）：{fmt_text}；"
+            "`angle` 表示 `<tag1><tag2>`，`pipe` 表示 `tag1|tag2`（兼容两种格式）")
         add("")
         add("### 5.1 标签频次 Top-" + str(top_n))
         add("| 排名 | 标签 | 出现次数（问题数，按 Posts.Tags 统计） |")
@@ -312,13 +366,41 @@ def markdown_report(site_dir: str, top_n: int, lookups: dict, enums: list, licen
         add("> 注意：Posts.AnswerCount 是源数据计数，可能与被采纳/被删除的答案不一致；"
             "派生表 `tag_stats`、`user_activity_summary` 一律按实际行聚合，不采用源计数字段（除非 RQ 明确要求对比）。\n")
 
+        add("### 5.4 标签名与 Tags.xml 对账（A/B 复核项）")
+        if not tags_table["exists"]:
+            add("`Tags.xml` 不存在，无法对账。\n")
+        else:
+            post_names = set(posts["tag_freq"].keys())
+            defined = tags_table["names"]
+            unknown = sorted(post_names - defined)
+            unused = sorted(defined - post_names)
+            mism = [(n, posts["tag_freq"].get(n), tags_table["counts"].get(n))
+                    for n in sorted(post_names & defined)
+                    if posts["tag_freq"].get(n) != tags_table["counts"].get(n)]
+            add(f"- `Tags.xml`：{tags_table['rows']} 行，{len(defined)} 个不同 TagName，"
+                f"重复 TagName {len(tags_table['dup_names'])} 个，缺 TagName 或解析错误需看原始文件"
+                + (f"（解析错误：{md(tags_table['parse_error'])}）" if tags_table["parse_error"] else ""))
+            add(f"- Posts.Tags 中用到、但 Tags.xml 未定义的标签：{len(unknown)} 个"
+                + (f"；示例：{md(', '.join(unknown[:12]))}" if unknown else ""))
+            add(f"- Tags.xml 有、但 Posts.Tags 未使用的标签：{len(unused)} 个"
+                + (f"；示例：{md(', '.join(unused[:12]))}" if unused else ""))
+            add(f"- Tags.Count 与 Posts.Tags 拆分频次不一致：{len(mism)} 个"
+                + (f"；示例：" + "; ".join(f"{n}(Posts={a}, Tags.Count={b})" for n, a, b in mism[:8]) if mism else ""))
+            add("")
+            add("> 说明：`Tags.xml` 的 Count 可能包含已删除内容或历史口径，与当前 Posts.Tags 拆分频次不一致不等于错误；"
+                "“标签名孤儿”（Posts 用到但 Tags.xml 无定义）应优先在 A/B 的数据质量报告中核实。\n")
+
     add("## 6  与 C 派生表的关系与后续动作\n")
+    add("- **Tags 编码**：2026-03-31 社区镜像实测为 `<tag1><tag2>`（旧 dump / 旧文档为 `tag1|tag2`）；"
+        "A/B 的 `post_tag` 拆分与 B 的导入器必须同时兼容两种格式（见 docs/decisions.md D-014）。")
     add("- `tag_stats` / `tag_cooccurrence` 的输入：`Posts`（post_type_id、score、creation_date）、`Tags`、`post_tag`（由 Posts.Tags 拆分）。")
     add("- `user_activity_summary` 的输入：`Users`、`Posts`、`Comments`、`Votes`、`Badges`。")
     add("- `content_license` 的输入：Posts/Comments/PostHistory 的 `ContentLicense`；若文件/属性缺失，按 NULL 处理。")
     add("- `analysis_job` / `analysis_result` / `import_batch` / `audit_log` 不来自 dump 值频次，由过程与 ETL 写入。")
-    add("- 待办：在真实 dump 目录上运行本工具，把生成的报告替换 `docs/profiling/lookups.md` 与 `docs/profiling/derived_inputs.md` 中的“待数据”标记；"
-        "评审建议先确认是否只有 8 个核心 XML 及是否存在查找/审核类文件。\n")
+    add("- 真实 dump 实测（bioacoustics，2026-03-31 社区镜像）：只有 8 个核心 XML + `license.txt` + `sede-and-data-dump-schema.md`，"
+        "没有独立的查找表 / 审核公告 XML；查找表需 A/B 用官方 schema 名称 + 本报告的实际枚举值种子化。")
+    add("- 待办：若改用其他站点或官方 archive.org 版本，先在真实 dump 目录上重跑本工具，并核对文件清单与 Tags 编码；"
+        "把生成的报告替换/补充 `docs/profiling/lookups.md` 与 `docs/profiling/derived_inputs.md` 的结论。\n")
     return "\n".join(lines) + "\n"
 
 
@@ -338,8 +420,9 @@ def main(argv=None) -> int:
              for src, attr, _ in ENUM_SOURCES}
     licenses = {fname: license_profile(os.path.join(args.site_dir, fname)) for fname in LICENSE_FILES}
     posts = posts_profile(os.path.join(args.site_dir, "Posts.xml"), args.top)
+    tags_table = tags_table_profile(os.path.join(args.site_dir, "Tags.xml"))
 
-    report = markdown_report(args.site_dir, args.top, lookups, enums, licenses, posts)
+    report = markdown_report(args.site_dir, args.top, lookups, enums, licenses, posts, tags_table)
     if args.out:
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
         with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
