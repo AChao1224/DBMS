@@ -3,7 +3,7 @@
 - 撰写：A（A5/A9）；版本：2026-12-31
 - 配套：`docs/er_model.drawio`（可编辑）、`docs/er_model.png`（导出图）、`docs/design_notes.md`（论证）
 - 口径：当前 dump 建 **22 张基线**；审核/公告 5 张以灰色虚线画在图下方，当前不建；文件存在时可扩展到 27 张
-- 评审状态：G1 待 B/C 评审；本稿不伪造“已冻结”
+- 评审状态：ER 结构已随 A 的交付合入 `main`；B/C 的正式复核结论仍以 `docs/reviews.md` 为准；当前未发现需要修改 ER 的结构变更
 
 ## 3.1 设计方法
 
@@ -103,4 +103,4 @@ Tags 是单列多值；拆 `post_tag` 满足 1NF，支持标签反查/共现。�
 
 - 22 张基线的表名、PK、核心 FK/基数已确定；可选 5 表单独标注。
 - A2 的真实剖面对 ER 的修正：PostTypes 5 个实际值、Tags angle 编码、Users 含 -1、Users 无 EmailHash/ProfileImageUrl、Posts 无 FavoriteCount、Tags 无 IsModeratorOnly/IsRequired、RevisionGUID 不唯一。
-- **G1 待 B/C 评审**：B2 剖析已提供（`origin/main`，本分支未合并），B 的 020 尚未提供；C 的 030/080 接口已复核，`c-b6` 的 080 已按 B2 删除不存在的 `email_hash`/`profile_image_url` 审计引用。C 的 B6 `050` 仍有一个 `posts.favorite_count` 引用（D-028），需 C 删除。评审通过前，不把本稿称为“冻结”；之后的结构变更记录在 `docs/decisions.md`。
+- **G1 当前状态**：B2/B3/B4/B5/B6/B7 与 C 的 030/080 均已合入 `main`；C 的 080 已按 B2 删除不存在的 `email_hash`/`profile_image_url` 审计引用，B6 `050` 已移除 `posts.favorite_count`（D-028）。A 的 22+5 ER 结构已落地；若后续评审提出结构变更，按 `docs/decisions.md` 记录，不静默改表。

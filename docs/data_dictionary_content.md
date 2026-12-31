@@ -4,7 +4,7 @@
 - 对应 DDL：`sql/010_content_schema.sql`（10 张内容表）与 `sql/015_content_user_fks.sql`（4 个跨域外键）
 - 剖析依据：`docs/profiling/content.md`（A2，真实 dump）
 - 数据版本：`bioacoustics.stackexchange.com`，2026-03-31 社区镜像，详见 `docs/data.md`
-- 状态：**A 的 10 张表字段 100% 已映射**；B/C 域明细汇总见 `docs/data_dictionary.md`（B 的 020 未合入时以 B 的正式 DDL 为准）
+- 状态：**A 的 10 张表字段 100% 已映射**；B/C 域明细汇总见 `docs/data_dictionary.md`（B3 `020` 已合入，B 域以 `020` 的正式 DDL 为准）
 
 ## 1 映射口径
 
@@ -203,7 +203,7 @@
 
 ## 12 未决与依赖
 
-1. B 的 `020` 尚未合入；以上 4 个 users 外键的参数/顺序需 B 在 `run_all.sql` 落实。
-2. B 的 `users` 是否保留 `Id=-1` 的哨兵行（B2 确认 Users 含 Community `Id=-1`）；C 的 `080` 原 `trg_users_audit`/`UPDATE OF` 引用本 dump 没有的 `EmailHash`/`ProfileImageUrl`——B2/A2 均确认实际 12 列无这两列，C 已在 `c-b6` 删除；main 合并需带上（D-008/D-016）。A 不为 B 造假列；B 的 020 按 B2 实际字段落地。
+1. B3 `020` 与 B4 `005+ETL` 已合入 `main`；`run_all.sql` 已采用 `005→010→020→015→030→...`，以上 4 个 users 外键已由 015 在 020 后建立。
+2. B 的 `users` 已按 B2 的 12 个实际字段落地并保留 `Id=-1` 的 Community 哨兵；C 的 `080` 已按 B2 删除不存在的 `EmailHash`/`ProfileImageUrl` 审计引用并合入 `main`（D-008/D-016）。A 不为 B 造假列；B 的 020 以 B2 实际字段为准。
 3. 若使用官方 Archive.org 原包或换站点，需重跑 A2，确认枚举值、Tags 格式、ContentLicense 与 Users 列，再同步本字典/010。
 4. 规范化的文字论证见 `docs/design_notes.md` 第 5 节。
