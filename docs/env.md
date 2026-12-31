@@ -2,7 +2,7 @@
 
 - 记录日期：2026-12-31
 - 负责人：B
-- 状态：T6 环境主项已完成；站点与 dump 版本待确认
+- 状态：T6 环境与数据准备已完成（bioacoustics 社区镜像已下载并校验）；正式验收是否使用官方 Archive.org 原包待确认
 
 ## 1. 验收对照
 
@@ -16,16 +16,17 @@
 | 安装 lxml、psycopg | 已通过 | lxml 6.1.0，psycopg 3.3.11 |
 | 验证 COPY | 已通过 | 服务端 COPY 临时表 2 行；psycopg 连接查询通过 |
 | 建 `sql/`、`etl/`、`tests/` 目录 | 已通过 | `sql/README.md`、`etl/import_dump.py`、`tests/README.md` |
-| 站点与 dump 版本确认 | 待办 | 见 `docs/data.md`；建议先选 `dba.stackexchange.com` |
+| 站点与 dump 版本确认 | 已下载并校验（待最终确认） | `bioacoustics.stackexchange.com`，2026-03-31 社区镜像，SHA256 校验通过；详见 `docs/data.md` |
 
 ## 2. 主机与磁盘
 
 - 系统：Windows NT 10.0.26300.0
-- C: 可用约 74.2 GB（仓库所在盘）
-- D: 可用约 253.5 GB（PostgreSQL 数据目录与原始数据所在盘）
+- C: 可用约 74.2 GB（仓库 + 当前开发用 bioacoustics 小站点 dump）
+- D: 可用约 253.5 GB（PostgreSQL 数据目录；如换大数据放这里）
 - 不使用 U 盘；原始数据与数据库数据不放在 FAT32 移动盘上
-- 建议路径：
-  - 原始 dump / 解压 XML：`D:/data/stackexchange/<site>/`
+- 实际路径：
+  - 当前开发用小站点 dump：`data/bioacoustics.stackexchange.com/`（仓库内，已被 `.gitignore` 忽略）
+  - 如换用更大站点：`D:/data/stackexchange/<site>/`
   - PostgreSQL 数据目录：`D:/pgdata/sedb/`
   - PostgreSQL 日志：`D:/pgdata/sedb.log`
   - 便携版二进制：`D:/tools/postgresql-16.10/pgsql/`
@@ -120,14 +121,30 @@ psycopg connect + SELECT current_database(), current_user, version() 通过
 - 已验证命令：
   ```powershell
   python etl/import_dump.py --help
-  python etl/import_dump.py --site-dir D:/data/stackexchange/<site> --dry-run
+  python etl/import_dump.py --site-dir data/bioacoustics.stackexchange.com --dry-run
   ```
 
-## 7. 待办
+## 7. 数据（T6，已下载并校验）
 
-- [ ] 确认站点与 dump 日期（建议 `dba.stackexchange.com`，待小组拍板）
-- [ ] 下载并解压到 `D:/data/stackexchange/<site>/`
-- [ ] 把 SHA256、文件清单、大小、行数写入 `docs/data.md`
-- [ ] 确认实际文件清单，锁定 22 张基线 / 27 张扩展
+- 站点：`bioacoustics.stackexchange.com`
+- 数据版本：2026-03-31 社区镜像（`flymin/stackexchange_20260331`）
+- 压缩包：`data/bioacoustics.stackexchange.com.7z`，1,893,635 字节
+- SHA256：`8cfd761b903981f755742539352c53d401e4b30be177c96ba37f083b83557000`
+- 解压目录：`data/bioacoustics.stackexchange.com/`
+- 实测文件：8 个核心 XML + `license.txt` + `sede-and-data-dump-schema.md`；无查找表/审核公告 XML
+- 行数：Posts 1,859；Users 3,874；Comments 1,700；Votes 11,069；Badges 4,786；PostHistory 4,688；PostLinks 112；Tags 206
+- Tags 编码：`<tag1><tag2>`（583/583 个带 Tags 的帖子）；B 的 `post_tag` 拆分必须兼容 `|` 与 angle 两种格式
+- 该站点很小（约 1.86k 帖子），适合流程验证和 C1 剖析；B5 的 EXPLAIN 对比可能差异不明显，是否换中等站点或写成“样本案例分析”待小组决定
+- 详细记录：[`docs/data.md`](data.md)；C 的 `c-deliver` 分支已用同一份数据完成 C1 剖析
+- 合并提示：`c-deliver` 分支也修改了 `README.md` 和 `docs/data.md`，合并时需按真实数据结论处理冲突
+
+## 8. 待办
+
+- [x] 下载、SHA256 校验、解压 bioacoustics dump
+- [x] 把 SHA256、文件清单、大小、行数写入 `docs/data.md`
+- [x] 用 `--dry-run` 确认 8 个核心 XML；按该数据锁定 22 张基线
+- [ ] 小组确认：正式验收是否允许社区镜像，还是必须换官方 Archive.org 原包/中等站点
+- [ ] 若要换站点，重新下载、校验、更新 `docs/data.md` 和 B 的剖析结论
+- [ ] 合并 C 的 `c-deliver` 分支，处理 `README.md`、`docs/data.md` 等冲突
 - [ ] 若需要，升级到 Python 3.13 并复跑依赖与连接验证
 - [ ] T-5 开始 B2 数据剖析（Users / Badges / Votes）

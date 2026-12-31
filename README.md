@@ -4,19 +4,21 @@
 
 ## 当前状态
 
-- 阶段：T6 环境搭建完成；站点与 dump 版本待确认；下一阶段为 T-5 数据剖析。
-- 计划规模：**27 张表**（内容域 10 + 用户互动与审核域 10 + 派生与治理域 7）；若审核/公告类文件缺失则为 22 张，仍满足 ≥ 20 张要求。范围口径待小组确认，评审建议以 22 张为基线，见 [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md)。
+- 阶段：T6 环境与数据准备完成（bioacoustics 2026-03-31 社区镜像已下载、SHA256 校验、解压）；下一阶段为 T-5 数据剖析。
+- 计划规模：**22 张基线**（8 张核心 XML 表 + `post_tag` + `content_license` + 5 张种子化查找表 + 7 张派生/治理表）；审核/公告 5 张作为可选扩展，文件存在时到 27 张。C 的 `c-deliver` 分支已按 22 张基线实现；A 的总体方案 / 生成脚本口径待同步。评审见 [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md)。
+- 协作状态：C 的 `c-deliver` 分支已完成 C1–C5 初版（真实 dump 剖析、`030`/`080`、分析 SQL、前端），尚未合并到 `main`；合并时需处理 `README.md`、`docs/data.md` 等冲突。
 - 三人分工：A 建模与需求、B 物理实现与性能、C 数据治理与交付；每人一块领域表组 + 一件跨领域任务。
 
 ## T6 环境（2026-12-31）
 
 - 详细环境记录：[`docs/env.md`](docs/env.md)
-- 数据版本记录模板：[`docs/data.md`](docs/data.md)
+- 数据版本记录（已下载/校验）：[`docs/data.md`](docs/data.md)
 - ETL CLI 骨架：[`etl/import_dump.py`](etl/import_dump.py)
 - 运行依赖：[`requirements.txt`](requirements.txt)；文档/图件依赖：[`requirements-dev.txt`](requirements-dev.txt)
 - 本地 `.env` 不提交；模板见 [`.env.example`](.env.example)
 - PostgreSQL 16.10 便携版已初始化，数据目录 `D:/pgdata/sedb`，端口 5432，空库 `sedb`；`COPY` 与 `psycopg` 连接已验证。
-- 站点候选 `dba.stackexchange.com`，最终站点与 dump 日期待小组确认；原始数据计划放 `D:/data/stackexchange/<site>/`。
+- 当前数据：`bioacoustics.stackexchange.com`，2026-03-31 社区镜像（`flymin/stackexchange_20260331`）；压缩包 1.81 MiB，SHA256 已核对，解压后 8 个核心 XML + `license.txt` + `sede-and-data-dump-schema.md`，无查找表/审核公告 XML。
+- 该站点约 1.86k 帖子，适合流程验证和 C1 剖析；B5 的性能对比数据量偏小，是否换中等站点或写成“样本案例分析”待小组决定。
 
 ## 当前文档与脚本
 
@@ -42,6 +44,7 @@ py make_task_plan_docx.py
 
 - Stack Exchange Data Dump（Internet Archive 的 `stackexchange` 合集，按日期发布，XML 文件，通常打包为 7z）。
 - 官方 schema 文档：<https://meta.stackexchange.com/questions/2677>。
+- 当前实际使用：`bioacoustics.stackexchange.com`，2026-03-31 社区镜像，经 `hf-mirror.com` 下载；来源、SHA256、文件清单与许可说明见 [`docs/data.md`](docs/data.md)。若课程要求必须使用 Archive.org 官方原包，需要重新下载并核对。
 - 原始数据、解压目录与连接串不进入 Git（见 `.gitignore`）。
 
 ## 实现阶段计划结构
