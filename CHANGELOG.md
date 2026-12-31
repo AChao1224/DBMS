@@ -4,6 +4,36 @@
 
 维护约定：每次提交 / 合并后在**顶部**新增对应分支 / 日期的条目，注明类型（新增 / 变更 / 修复 / 文档 / 数据）与提交短哈希；不要只写“update”。
 
+## 2026-12-31 — `main`（B T5 B2：用户互动域剖析）
+
+包含提交：`f786c04`（B2 剖析与文档）。新增 `tools/profile_b_inputs.py`、`docs/profiling/user_interaction.md`、`ai-log/B.md`；`docs/decisions.md` 增加 D-016～D-018；README 增加 B 任务进度。
+
+### 数据 / 主要发现
+
+- 真实数据：`bioacoustics.stackexchange.com`（2026-03-31 社区镜像）；`Users` 3,874 行、`Badges` 4,786 行、`Votes` 11,069 行。
+- **Users**：`Id` 无重复；`account_id` 3,874 个不同值、无空值、无重复（可建 UK）；`Id=-1`/`AccountId=-1` 为 Community；实际没有 `EmailHash`、`ProfileImageUrl`、`Age`。
+- **Badges**：`Id` 无重复；`UserId` 无空值/负值/孤儿；`Class` 1/2/3；`TagBased` 全为 False；`(user_id,name,date)` 有 19 组重复（49 行），不能建唯一约束。
+- **Votes**：`Id` 无重复；`PostId` 无空值但 **242 行（2.2%）**不在 `Posts.xml`；`UserId` 仅 **8 行**有值（6 个 BountyStart、2 个 Favorite），其余 11,061 行为 NULL；`BountyAmount` 9 行（50×8、25×1）；`VoteTypeId` 12 个实际取值；`votes.user_id`/`badges.user_id` 孤儿均为 0。
+- 影响：C 的 `trg_users_audit` 引用了不存在的 `email_hash`/`profile_image_url`，需修改；RQ3 的“用户投票行为”在真实数据上会非常弱；`votes.post_id` 的 242 个孤儿需先定策略。
+
+### 变更
+
+- **README**：当前状态更新为 B2 完成；新增 B 任务进度（B1/B2 完成，B3/B4 待做）。
+- **决策**：D-016（Users 实际字段/审计触发器）、D-017（Votes.UserId 稀疏）、D-018（Votes.PostId 孤儿与候选唯一键）。
+- **AI 台账**：新增 `ai-log/B.md`，记录 B 的 T6/T5 与合并过程中的 AI 参与、验证和待人工复核项。
+
+### 验证
+
+- `python tools/profile_b_inputs.py --site-dir data/bioacoustics.stackexchange.com --out docs/profiling/user_interaction.md` 运行通过；报告含行数、空值、主键重复、负 ID、孤儿、候选唯一键和 C/A 影响分析。
+- 该报告是 B2 的交付物；不替代 A 的数据字典/ER 和 C 的 C1 查找表剖析。
+
+### 待确认
+
+- [ ] A/C 确认 Users 实际字段清单，修改 `080`/`docs/security.md` 中的 `email_hash`、`profile_image_url` 引用。
+- [ ] A/B 确认 `votes.post_id` 242 个孤儿的策略（隔离/置 NULL/保留+NOT VALID/弱引用）。
+- [ ] C 确认 RQ3 是否调整指标，或改用含 `Votes.UserId` 的官方 dump。
+- [ ] 若换官方包/站点，重跑 `tools/profile_b_inputs.py` 并更新报告与 `docs/data.md`。
+
 ## 2026-12-31 — `main`（B T6 环境、数据校验与合并 `c-deliver`）
 
 包含提交：`5eff84a`（B T6 环境与 ETL 骨架）、`e1a1ca3`（bioacoustics 数据校验与 T6 记录）、`af64f5c`（合并 `c-deliver`）、`a9a58e9`（PostgreSQL 16 集成验证记录）。`b-deliver` 分支指向 `e1a1ca3`，已包含在 `main` 中。
