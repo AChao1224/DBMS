@@ -4,6 +4,40 @@
 
 维护约定：每次提交 / 合并后在**顶部**新增对应分支 / 日期的条目，注明类型（新增 / 变更 / 修复 / 文档 / 数据）与提交短哈希；不要只写“update”。
 
+## 2026-12-31 — `main`（合并 A，B3/B4 真实数据全链路跑通）
+
+包含提交：`c8071a0`（合并 A 的 `a-deliver`）、`45077a5`（决策状态同步）、`308f823`（B3/B4 实现）。
+
+### 新增
+
+- **A 交付合入**：`010_content_schema.sql`、`015_content_user_fks.sql`、`requirements.md`、ER、数据字典、内容剖析、报告 1–4 章、A 的 AI 台账；A 的新决策编号为 D-022～D-028，B/C 的 D-016～D-021 保留。
+- **B3 用户互动域**：`sql/020_users_review_schema.sql`（users、badges、votes、vote_types、close_reason_types；按 B2 真实字段；`users.account_id` UNIQUE；不建 `email_hash`/`profile_image_url`/`age`）。
+- **B4 ETL**：`sql/005_staging.sql`、`etl/import_dump.py` v1.0.0、`sql/025_votes_post_fk_not_valid.sql`、`docs/etl.md`、`tests/verify_counts.sql`、`tests/verify_constraints.sql`、`docs/test-results/b-b4-integration.md`。
+- **真实数据联调**：`sedb_b4_test` 建库顺序 `005→010→020→015→030→050→060→070→080`，导入 bioacoustics 8 个核心 XML：28,294 行；Users 3,874 / Posts 1,859 / Comments 1,700 / Votes 11,069 / Badges 4,786 / PostHistory 4,688 / PostLinks 112 / Tags 206；`post_tag` 1,596；`rows_rejected=0`。
+
+### 变更
+
+- **D-018 孤儿策略**：保留全部 11,069 票；`votes.post_id` 242 个历史孤儿保留，导入后建 NOT VALID FK；ETL 重载前 DROP、导入后重建，保证重跑不失败。
+- **D-021/D-028**：A 的 010 已合入；C 的 `050` 已移除 `posts.favorite_count`；B6 在 PG16 合成夹具通过。
+- **README / sql/README / tests/README / ai-log/B.md**：同步 B3/B4、真实数据策略与环境结论。
+
+### 验证
+
+- `verify_counts.sql`：**ALL COUNT CHECKS PASSED**。
+- `verify_constraints.sql`：**ALL CONSTRAINT CHECKS PASSED**（`fk_votes_post` 为 NOT VALID；242 个历史孤儿保留）。
+- `tests/security_tests.sql`：**ALL SECURITY TESTS PASSED**。
+- RQ1–RQ3 以 `analyst_ro` 执行成功，返回真实 bioacoustics 结果。
+- 前端 `tests/smoke_web.py`：**ALL WEB SMOKE TESTS PASSED**（首页 26 个对象；`users`/`audit_log` 被拒绝）。
+- 连续两次导入核心表行数不变；第二次重跑成功。
+
+### 待办
+
+- [ ] B5：`040_indexes.sql` 与 EXPLAIN 性能实验；当前站点数据量偏小，需决定是否补中等站点。
+- [ ] B7：`run_all.sql` 与从零重建记录。
+- [ ] B8：报告 5–8 章、PPT 5/7 页；C 提供第 6 章/第 8 页草稿。
+- [ ] 两份 Word 分工方案/B6 归属与 22/27 表口径仍需更新生成脚本并重新生成。
+- [ ] 真实数据上 C 的 `b6_objects_tests.sql` 固定期望未重跑（该文件主要是夹具断言）；B4 已验证 security/RQ/web。
+
 ## 2026-12-31 — `main`（B6 兼容 A 的真实字段）
 
 包含提交：`5c169c1`（移除 `favorite_count` 依赖）。
