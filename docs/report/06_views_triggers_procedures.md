@@ -1,7 +1,7 @@
 # 第 6 章  视图、触发器与存储过程（草稿）
 
 - owner：C；任务：B6（2026-12-31 由 C 接管）
-- 状态：**草稿**（基于合成夹具在 PostgreSQL 14.25 上验证；待 A 的 010、B 的 020/ETL 完成后用 PostgreSQL 16 + 真实数据定稿）
+- 状态：**已按真实数据补齐可验证部分**（B6 对象测试基于合成夹具 PG14.25；A 的 010、B 的 020/ETL 已合入，B4 在 Windows PG16 + bioacoustics 真实数据上跑通 ETL/security/RQ/web；B6 的固定期望测试尚未在真实数据上重跑）
 - 对应实现：`sql/050_views_query.sql`、`sql/060_procedures.sql`、`sql/070_triggers.sql`、`sql/080_security.sql`
 - 对应测试：`tests/b6_objects_tests.sql`、`tests/security_tests.sql`、`docs/test-results/c-local-validation.md`
 
@@ -61,7 +61,7 @@
   - RQ3：`join_year`、`users`、`avg_questions`、`avg_answers`、`avg_badges`；
   - 不写入个人敏感字段。
 - `fn_orphan_report` 当前检查 17 项：posts（owner_user_id、last_editor_user_id、parent_id、accepted_answer_id）、comments（post_id、user_id）、post_history（post_id、user_id）、post_links（post_id、related_post_id）、post_tag（post_id、tag_id）、tags（excerpt_post_id、wiki_post_id）、badges（user_id）、votes（post_id、user_id）。真实数据上 `votes.post_id` 已由 B2 发现 242 行孤儿（D-018）；该函数把差异量化，供 A/B 决定约束策略。
-- 已知限制：`sp_run_analysis` 只提供每个 RQ 的**一种代表性结果集**，完整 RQ 查询仍在 `analysis/*.sql`（多条 SELECT）；真实数据上的耗时和结果解释待 B4 导入后补充。
+- 已知限制：`sp_run_analysis` 只提供每个 RQ 的**一种代表性结果集**，完整 RQ 查询仍在 `analysis/*.sql`（多条 SELECT）；真实数据上的 RQ1–RQ3 已由 B4 跑通；各结果集的解释见 `docs/test-results/b-b4-integration.md`。
 
 ## 6.4  触发器
 
@@ -75,17 +75,17 @@
 
 ## 6.5  性能与安全影响分析
 
-1. **批量导入 vs 增量维护**：`trg_tag_stats_inc` 每行改动都会按 tag 做一次聚合重算，对全量导入会显著拖慢；因此提供会话级开关 `sedb.skip_tag_stats_trigger`，ETL 在装载阶段设置、装载完成后调用 `sp_refresh_tag_stats()` 统一刷新（需 B4 配合；性能对比待 B4 完成后补）；
+1. **批量导入 vs 增量维护**：`trg_tag_stats_inc` 每行改动都会按 tag 做一次聚合重算，对全量导入会显著拖慢；因此提供会话级开关 `sedb.skip_tag_stats_trigger`，ETL 在装载阶段设置、装载完成后调用 `sp_refresh_tag_stats()` 统一刷新（B4 ETL 已使用该开关并在末尾统一刷新；当前小站点导入总耗时约 1.4–2.4s，未单独分解刷新耗时）；
 2. **`trg_accept_answer_check` 的导入顺序约束**：触发器是 `BEFORE` 行级检查，跨行引用要求目标回答已存在；这是为 ETL 明确的操作顺序（先回答后采纳 / 先空后更新 / 禁用后校验），避免“看似导入成功、实则引用错误”；
 3. **生成列**：`avg_score` 由 `score_sum / post_count` 计算，过程与触发器只维护 `score_sum`、`post_count`，减少不一致风险（D-013）；测试验证生成列与公式一致；
 4. **可审计**：分析/刷新过程 `SECURITY DEFINER`，`080` 仅向 `etl_writer` / `analyst_ro` 授 EXECUTE；`web_ro` 无法调用任何例程；`PUBLIC` 的默认 EXECUTE 已被收回并测试；`sp_run_analysis.requested_by` 记录 `session_user`；
 5. **视图安全**：4 个查询视图不暴露 `users` 敏感列；`v_import_qc` 隐藏 `note`/`source_file`；`web_ro` 仅通过视图或非敏感基表读取（D-003）；
-6. **测试证据（合成夹具，PG 14.25）**：`tests/b6_objects_tests.sql` 5 节全部 PASS（对象/`SECURITY DEFINER`、视图、过程幂等与重算一致、`sp_run_analysis` 五种情形、触发器与孤儿报告）；`tests/security_tests.sql` 5 节全部 PASS。完整输出见 `docs/test-results/c-local-validation.log`。**尚未在真实数据 / PG16 上测时延与执行计划**；待 B4 导入后补 EXPLAIN 与刷新耗时对比。
+6. **测试证据（合成夹具，PG 14.25）**：`tests/b6_objects_tests.sql` 5 节全部 PASS（对象/`SECURITY DEFINER`、视图、过程幂等与重算一致、`sp_run_analysis` 五种情形、触发器与孤儿报告）；`tests/security_tests.sql` 5 节全部 PASS。完整输出见 `docs/test-results/c-local-validation.log`。B4 已在真实 bioacoustics/PG16 上验证 security/RQ/web 与导入；刷新耗时未单独分解，B6 对象测试固定期望仍以夹具为准。
 
 ## 6.6  未能验证 / 待办
 
-- A 的正式 `010`、B 的正式 `020` 尚未在仓库中；`050/060/070` 以“A 预期列名 + B2 真实 users 字段”在夹具上验证，正式列名落地后需重跑并修正；
-- B4 导入器尚未实现，真实数据（bioacoustics）尚未入库；`sp_run_analysis`、RQ、前端真实数据的结果待重跑；
+- A 的 010/015、B 的 020/005 已合入；050/060/070 在真实数据 PG16 上已可用，B6 固定期望测试仍为夹具断言；
+- B4 已实现，真实数据（bioacoustics）已入库；security/RQ/web 已验证；B6 对象测试固定期望未重跑；
 - `fn_orphan_report` 的 17 项检查依赖 A 的列（`posts.last_editor_user_id`、`tags.excerpt_post_id/wiki_post_id`、`post_links.related_post_id` 等），若 A 的 010 缺列需裁剪；
-- 性能实验：当前仅代码级分析；需 B4/B5 的真实数据 EXPLAIN 与导入/刷新耗时；
+- 性能实验：B4/B5 已完成 4 组 EXPLAIN；B6 的刷新耗时未单独分解；
 - 若换官方 Archive.org 包/站点：`Users` 字段可能不同（如 EmailHash/ProfileImageUrl 可能出现），需重新核对 080 审计列与安全测试（D-015/D-016）。

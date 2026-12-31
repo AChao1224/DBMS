@@ -20,11 +20,11 @@
 
 底部一行硬证据：
 
-> **验证**：`tests/b6_objects_tests.sql` 5 节 PASS（对象 / 视图 / 过程幂等与重算一致 / `sp_run_analysis` 五种情形 / 触发器与孤儿报告）；`tests/security_tests.sql` 5 节 PASS；`web_ro` 不能执行刷新/分析例程；合成夹具 PG 14.25，真实数据与 PG16 待 B4 后复跑。
+> **验证**：`tests/b6_objects_tests.sql` 5 节 PASS（合成夹具 PG14.25）；`tests/security_tests.sql` 5 节 PASS；`web_ro` 不能执行刷新/分析例程；B4 已在真实 bioacoustics/PG16 上验证 ETL/security/RQ/web，B6 固定期望测试尚未在真实数据上重跑。
 
 ## 建议口播（约 60 秒）
 
-> “C 接管 B6 后，把原来分散在 B/C 接口里的视图、过程和触发器补齐了。四个查询视图负责把常用查询封装成只读入口，并且不暴露 users 的敏感列；三个刷新过程都是可重复执行的，`tag_stats.avg_score` 是生成列，所以过程只维护分子分母，不会写错；`sp_run_analysis` 把分析任务和 `analysis_result` 串起来，失败任务也会保留 failed 状态。两个触发器分别守住‘采纳答案必须同题且是回答’和‘标签统计的增量维护’；第三个触发器 `trg_users_audit` 是 080 的安全审计，按真实 Users 字段删掉了不存在的列。对象总账现在是 6 视图 + 4 过程 + 3 触发器 + 1 函数；所有例程都收回了 PUBLIC 默认 EXECUTE，只按角色授权。这些在合成夹具上全部测过，真实数据要等 B 的 020/ETL 和 A 的 010 落地后复跑。”
+> “C 接管 B6 后，把原来分散在 B/C 接口里的视图、过程和触发器补齐了。四个查询视图负责把常用查询封装成只读入口，并且不暴露 users 的敏感列；三个刷新过程都是可重复执行的，`tag_stats.avg_score` 是生成列，所以过程只维护分子分母，不会写错；`sp_run_analysis` 把分析任务和 `analysis_result` 串起来，失败任务也会保留 failed 状态。两个触发器分别守住‘采纳答案必须同题且是回答’和‘标签统计的增量维护’；第三个触发器 `trg_users_audit` 是 080 的安全审计，按真实 Users 字段删掉了不存在的列。对象总账现在是 6 视图 + 4 过程 + 3 触发器 + 1 函数；所有例程都收回了 PUBLIC 默认 EXECUTE，只按角色授权。这些在合成夹具上全部测过；真实数据上 B4 已经跑通 ETL/security/RQ/web，B6 的固定期望测试还没有在真实数据上重跑。”
 
 ## 现场演示顺序（可选，30 秒）
 
@@ -50,7 +50,7 @@ FROM fn_orphan_report() WHERE orphan_rows > 0;
 
 ## 备注（讲稿备查）
 
-- 演示以 `tests/fixtures/run_c_local.sh` 建好的夹具库为准；真实库尚未导入（B4 待做），**不要说“真实数据上已验证”**；
+- 演示以 `tests/fixtures/run_c_local.sh` 建好的夹具库为准；真实库已由 B4 导入，security/RQ/web 已验证，但 B6 固定期望测试仍以夹具为准，**不要把夹具断言说成真实数据结论**；
 - 关键设计取舍：为什么用触发器而不是外键（同题约束）；为什么要 `sedb.skip_tag_stats_trigger`（批量导入性能）；为什么 `avg_score` 用生成列（避免过程写平均分导致不一致）；
-- 未决项：A 的 `010` / B 的 `020` 未合入；`fn_orphan_report` 的 17 项检查可能随 A 的列裁剪；`sp_run_analysis` 仅存每种 RQ 的代表性结果集；
+- 未决项：A 的 `010`/B 的 `020` 已合入；`fn_orphan_report` 在真实数据上报告 242 个 `votes.post_id` 历史孤儿；`sp_run_analysis` 仅存每种 RQ 的代表性结果集；
 - 若被问“RQ3 投票指标”：B2 发现 `Votes.UserId` 仅 8 行有值（6 BountyStart + 2 Favorite），故 RQ3 的 `vote_given_count` 在真实数据上会很弱，需在报告 limitation 中说明或改用徽章/发帖指标（D-017）。

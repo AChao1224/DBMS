@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 阶段：T6 环境与数据、B2 剖析、B3/B4 用户域与 ETL 已完成；A 的 `a-deliver`、C 的 `c-deliver`/`c-b6` 均已合入 `main`；真实 bioacoustics 数据已在 Windows PostgreSQL 16 上跑通建库 → 导入 → 安全/RQ/前端全链路；下一阶段为 B5（040 索引/性能）、B7（重建）、B8（报告/PPT）。
+- 阶段：T6 环境与数据、B2 剖析、B3/B4 用户域与 ETL、B5 索引/性能、B7 从零重建、B8 报告/PPT 草稿均已完成；A 的 `a-deliver`、C 的 `c-deliver`/`c-b6` 均已合入 `main`；真实 bioacoustics 数据已在 Windows PostgreSQL 16 上跑通建库 → 导入 → 安全/RQ/前端全链路。剩余为最终 Word/PPT 整合、A 的第 1–4 章旧口径同步，以及两份 Word 分工文档的 B6 归属/22 表口径更新。
 - 计划规模：**22 张基线**（8 张核心 XML 表 + `post_tag` + `content_license` + 5 张种子化查找表 + 7 张派生/治理表）；审核/公告 5 张作为可选扩展，文件存在时到 27 张。C 已按 22 张基线实现；A 的总体方案 / 生成脚本口径待同步。评审见 [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md) 与 [`docs/decisions.md`](docs/decisions.md)。
 - 三人分工：A 建模与需求、B 物理实现与性能、C 数据治理与交付；每人一块领域表组 + 一件跨领域任务。
 
@@ -12,7 +12,7 @@
 
 - 详细环境记录：[`docs/env.md`](docs/env.md)
 - 数据版本记录（已下载/校验）：[`docs/data.md`](docs/data.md)
-- ETL CLI 骨架：[`etl/import_dump.py`](etl/import_dump.py)
+- ETL 导入器：[`etl/import_dump.py`](etl/import_dump.py)
 - 运行依赖：[`requirements.txt`](requirements.txt)；文档/图件依赖：[`requirements-dev.txt`](requirements-dev.txt)
 - 本地 `.env` 不提交；模板见 [`.env.example`](.env.example)
 - PostgreSQL 16.10 便携版已初始化，数据目录 `D:/pgdata/sedb`，端口 5432，空库 `sedb`；`COPY` 与 `psycopg` 连接已验证。
@@ -31,7 +31,7 @@
 - **B5**：`sql/040_indexes.sql` 与 4 组 EXPLAIN 前后对比已完成；见 [`docs/performance.md`](docs/performance.md)。当前站点 1.86k 帖子，绝对耗时在毫秒级；是否补中等站点待小组决定。
 - **B6（050/060/070）**：已由 C 接管并合入 `main`；见 [`docs/planning/b-c-split.md`](docs/planning/b-c-split.md)。
 - **B7**：`sql/run_all.sql` 与全新库 `sedb_rebuild_test` 从零重建已验证；见 [`docs/rebuild_log.md`](docs/rebuild_log.md)。
-- **B8**：报告 5–8 章、PPT 5/7 页——待做；C 已提供第 6 章/第 8 页草稿。
+- **B8**：报告第 5/7/8 章（[`05_physical.md`](docs/report/05_physical.md)、[`07_etl.md`](docs/report/07_etl.md)、[`08_performance.md`](docs/report/08_performance.md)）与 PPT 第 5/7 页（[`ppt_slide_05.md`](docs/report/ppt_slide_05.md)、[`ppt_slide_07.md`](docs/report/ppt_slide_07.md)）已完成；C 提供第 6 章与第 8 页。
 
 ## 当前文档与脚本
 

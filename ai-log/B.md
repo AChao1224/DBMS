@@ -16,6 +16,8 @@
 
 | 2026-12-31 | B（AI 辅助） | DeepSeek Harness（deepseek-flash） | B5/B7：索引性能、run_all、从零重建 | “接着做吧” | `sql/040_indexes.sql`、`docs/performance.md`、`sql/run_all.sql`、`docs/rebuild_log.md` | 已采纳（本地真实数据验证） | 自动化：4 组 EXPLAIN 前后对比；全新 `sedb_rebuild_test` 从 `run_all` 建库并导入 28,294 行；counts/constraints/security/web 通过 | `votes.post_id` 242 孤儿保留；当前站点小，性能结论仅作样本 |
 
+| 2026-12-31 | B（AI 辅助） | DeepSeek Harness（deepseek-flash） | B8：报告 5/7/8 章、PPT 5/7 页，并同步 C 的 6/8 章真实数据口径 | “接着做吧” | `docs/report/05_physical.md`、`07_etl.md`、`08_performance.md`、`ppt_slide_05.md`、`ppt_slide_07.md`；C 的 `06`/`ppt_slide_08` 更新 | 初稿（待 B/A/C 复核） | 基于 A/C/B 代码与 B4/B5/B7 真实数据记录；写入 28,294 行、22 表、6 视图、53 索引、4 组 EXPLAIN | A 的 1–4 章仍有“020 未合入/待 B4”旧句；C 的 B6 固定期望测试未在真实数据重跑，已注明 |
+
 ## 人工复核清单（B 成员填写）
 
 - [ ] 是否接受 PostgreSQL 16.10 便携版 + 数据目录 `D:/pgdata/sedb` 的环境方案；是否需要升级 Python 3.13？
