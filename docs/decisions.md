@@ -1,6 +1,6 @@
 # 决策记录（docs/decisions.md）
 
-- 维护人：A；B 在 B2 追加 D-016～D-018，C 在 `c-b6` 追加 D-019～D-021；A 已复核并把本分支的 A 域决策编为 D-022～D-028。A 分支基于 e1a1ca3，未合并 `origin/main`/`c-b6`，合并时以本表的 A 复核状态为准。
+- 维护人：A；B 在 B2 追加 D-016～D-018，C 在 `c-b6` 追加 D-019～D-021；A 已复核并把 A 域决策编为 D-022～D-028。A 的 `a-deliver` 已合入 `main`（合并提交 `c8071a0`）；本表以 A 的复核状态为准。
 - 状态取值：`已定` / `A 已确认` / `C 已按此实现（待确认）` / `待定`
 - 依据：`docs/review/plan-alignment-review.md`、`docs/derived_design.md`、`docs/security.md`
 - 说明：标“待确认”的条目在小组确认前先按当前实现推进；确认后请把状态改为“已定”，并同步相关文档 / 生成脚本 / README。
@@ -27,8 +27,8 @@
 | D-017 | 2026-12-31 | Votes.UserId 稀疏（B2） | `Votes.xml` 11,069 行中仅 8 行有 `UserId`（6 个 BountyStart、2 个 Favorite），其余 11,061 行为 NULL；`BountyAmount` 9 行（50×8、25×1）。`votes.user_id` 可建可空 FK；C 的 `user_activity_summary.vote_given_count` 与 RQ3 用户投票行为会非常弱，需调整 RQ3 口径或改用含 UserId 的官方 dump | A 确认：RQ3 以 badges/posts/comments 为主，vote_given_count 只作最小口径；README/报告需注明数据限制 | `050/060/080`、`analysis/RQ3`、`docs/analysis_results.md` |
 | D-018 | 2026-12-31 | Votes.PostId 孤儿与候选唯一键（B2） | `Votes.PostId` 有 242 行（2.2%）不在 `Posts.xml`（DownMod 117、Deletion 63、ApprovedByCommunity 24、UpMod 21、Spam 11、Offensive 4、Undeletion 1、Accepted 1）；需在隔离/置 NULL/保留+NOT VALID/弱引用中定策略。`badges(user_id,name,date)` 19 组/49 行重复，不建 UK；`votes(post_id,user_id,vote_type_id)` 8 行非空无重复但不可作业务 UK；`badges.user_id`/`votes.user_id` 孤儿 0 | B 已发现；孤儿策略待 A/B 定 | `sql/020`、`sql/040`、ETL、`tests/verify_*`、`docs/profiling/user_interaction.md` |
 | D-019 | 2026-12-31 | **B6 转由 C 接管** | 按 B 的《B_C剩余任务分配方案_给C.md》：C 接管 B6（050 视图、060 过程、070 触发器及测试、报告第 6 章、PPT 第 8 页）；B 保留 B3/B4/B5/B7/B8；详见 `docs/planning/b-c-split.md` | A 确认 C 的接管范围（B6 文件与测试）；C 已在 `c-b6` 实现；B 需确认 | `sql/050-070`、`tests/b6_objects_tests.sql`、`docs/report/*`、`docs/planning/b-c-split.md` |
-| D-020 | 2026-12-31 | B6 实现口径 | 050 提供 4 个查询视图；060 提供 3 个刷新过程 + `sp_run_analysis`（过程）+ `fn_orphan_report`；070 提供 `trg_accept_answer_check`（BEFORE 同题同答校验）与 `trg_tag_stats_inc`（按标签重算，支持 `sedb.skip_tag_stats_trigger`）；全部 SECURITY DEFINER，PUBLIC 默认 EXECUTE 收回；`sp_run_analysis` 的 RQ1/RQ2/RQ3 各写一种代表性结果集，失败任务保留 `failed`；`trg_accept_answer_check` 要求 B4 的 ETL 采用“先回答后采纳 / 先空后更新 / 导入阶段禁用后校验”的顺序 | A 已复核视图/过程与 A 列名的接口；**050 的 `posts.favorite_count` 与 A 的 010 冲突（D-028）**；C 已实现，B 待正式复跑 | `050/060/070/080`、`tests/b6_objects_tests.sql`、`docs/derived_design.md`、`docs/report/*` |
-| D-021 | 2026-12-31 | B6 正式联调阻塞 | A 的 `010` / ER / 数据字典与 B 的 `020` 仍未进入仓库；C 的 `050/060/070` 按“A 预期列名 + B2 真实 users 字段”在夹具上验证；A 的 `010` / B 的 `020` 落地后必须核对列名并重跑安全 / B6 / RQ / 前端测试 | A 的 010/015/ER/字典已在 a-deliver（c1fb203）；B 的 020/ETL 仍缺；C 的 050 有 posts.favorite_count 冲突（见 D-028） | `050/060/070`、`tests/`、`docs/planning/b-c-split.md` |
+| D-020 | 2026-12-31 | B6 实现口径 | 050 提供 4 个查询视图；060 提供 3 个刷新过程 + `sp_run_analysis`（过程）+ `fn_orphan_report`；070 提供 `trg_accept_answer_check`（BEFORE 同题同答校验）与 `trg_tag_stats_inc`（按标签重算，支持 `sedb.skip_tag_stats_trigger`）；全部 SECURITY DEFINER，PUBLIC 默认 EXECUTE 收回；`sp_run_analysis` 的 RQ1/RQ2/RQ3 各写一种代表性结果集，失败任务保留 `failed`；`trg_accept_answer_check` 要求 B4 的 ETL 采用“先回答后采纳 / 先空后更新 / 导入阶段禁用后校验”的顺序 | A 已复核视图/过程与 A 列名的接口；050 的 `posts.favorite_count` 已由 B/C 移除（D-028）；B6 在 Windows PG16 上重跑通过；真实数据待 B4 | `050/060/070/080`、`tests/b6_objects_tests.sql`、`docs/derived_design.md`、`docs/report/*` |
+| D-021 | 2026-12-31 | B6 正式联调阻塞 | A 的 `010` / ER / 数据字典与 B 的 `020` 仍未进入仓库；C 的 `050/060/070` 按“A 预期列名 + B2 真实 users 字段”在夹具上验证；A 的 `010` / B 的 `020` 落地后必须核对列名并重跑安全 / B6 / RQ / 前端测试 | A 的 010/015/ER/字典已合入 `main`（`c8071a0`）；C 的 050 favorite_count 已移除；B 的 020/ETL 仍缺；真实联调待 B4 | `050/060/070`、`tests/`、`docs/planning/b-c-split.md` |
 
 ## 2 A 的新增决策（D-022～D-028）
 
@@ -46,9 +46,9 @@
 - **问题**：官方 schema/旧方案提到 `Posts.FavoriteCount`、`Posts.DeletionDate`、`Tags.IsModeratorOnly`、`Tags.IsRequired`，但真实 dump 的 Posts/Tags 均无这些属性；C 的联调夹具还出现 `favorite_count` 且省略 `comments.user_display_name`。
 - **选项**：(a) 照文档建空列；(b) 照真实 XML 建列并改掉夹具假设。
 - **决定**：选 (b)。正式 010 不建 `favorite_count`/`deletion_date`/`is_moderator_only`/`is_required`；保留实际存在的 `comments.user_display_name`。
-- **理由**：A2 逐字段核对；建空列会误导 ETL/前端，违反“不要凭文档臆造列”；C 的 B6 `sql/050_views_query.sql`（c-b6）目前在 `v_question_detail` 选择 `q.favorite_count`；A 的 010 不建该列，C 需删除该引用（D-028）。C 的夹具也需知悉。
+- **理由**：A2 逐字段核对；建空列会误导 ETL/前端，违反“不要凭文档臆造列”；C 的 B6 初版曾在 `v_question_detail` 选择 `q.favorite_count`；A 的 010 不建该列，B/C 已删除该引用（D-028）并同步夹具。
 - **影响**：A 的 010/字典/ER/剖析；C 的 `tests/fixtures/c_base_stub.sql` 仅作占位、不是正式口径。
-- **状态**：已定（A 域）；**待 C 复核夹具/合并**。
+- **状态**：已定（A 域）；C/B 已移除 `favorite_count` 并同步夹具；B6 在 PG16 上通过；真实数据待 B4。
 
 ### D-024 保留 Users.Id=-1 哨兵，不把 -1 当孤儿
 
@@ -93,12 +93,12 @@
 - **决定**：选 (b)。A 的 010 保持不建 `favorite_count`；C 的 050 需移除 `q.favorite_count`。如果最终换成含 `FavoriteCount` 的官方 dump，再按变更流程重新纳入（D-023）。
 - **理由**：任务书/分工方案要求“文档说有、实际没有的字段不得写入模式”；为满足视图加占位列会误导前端/报告、违反数据保真。C 的其它 B6 视图/过程不使用该列。
 - **影响**：C 的 `sql/050_views_query.sql`、`docs/report/06`、`tests/b6_objects_tests.sql`；A 的 010/字典/ER 不需要改。
-- **状态**：A 已决定（A 域口径）；**待 C 修改 050 并在 PG16 + 真实/夹具数据重跑 B6 测试**。若全员决定改用官方包且确有该字段，再重开此决策。
+- **状态**：A 已决定（A 域口径）；C/B 已移除 `q.favorite_count`；B6 在 Windows PG16 合成夹具上重跑通过；真实数据待 B4。若全员决定改用官方包且确有该字段，再重开此决策。
 
 ## 3 仍需小组拍板的事项
 
 1. B 的 `020`/`005`/ETL/`040` 尚未交付；B2 已确认 `users` 实际 12 列、`account_id` 可唯一、`votes.post_id` 242 个孤儿、`votes.user_id` 仅 8 行有值。B 的 020 需按 B2 落地，并决定 `votes.post_id` 的孤儿策略（D-018）。
-2. **C 的 050 的 `posts.favorite_count` 冲突**：A 按任务书不建实际不存在的列；C 改 050（D-028）。如果全员坚持保留该字段，必须改数据版本/口径，不能只让 A 加空列。
+2. **C 的 050 的 `posts.favorite_count` 冲突已解决**：A 按任务书不建实际不存在的列；C/B 已从 050、报告列说明、夹具移除（D-028）。如果全员坚持保留该字段，必须改数据版本/口径，不能只让 A 加空列。
 3. D-006 RQ1/RQ2 是否移交 A/B；A 不擅自搬动 C 的 `analysis/`。
 4. D-001 的 22 张基线是否正式替换两份 Word/生成脚本中的“27 张”；`close_reason_types` 去留（若去，基线 21，仍 ≥20，但 C 的 22 口径/验收需同步）。
 5. D-015 是否必须换官方 Archive.org 原包；换则重跑 A2/B2/C1，A 的字典/种子/ER 需同步。数据命名 20260331 与少量活动时间晚于该日期的异常需在最终报告精确表述。
