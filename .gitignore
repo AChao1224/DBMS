@@ -1,0 +1,31 @@
+# 原始数据（体积大，不入库）
+data/
+*.7z
+*.7z.*
+*.tar.gz
+
+# Python / 本地环境
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+~$*
+*.tmp
+*.bak
+
+# 课程下发的参考材料（如确需入库，可删除本段）
+附件1-数据库实践-任务书&题目.docx
+各位同学.docx
+
+# 临时预览 / 测试产物
+preview.pdf
+_comtest.*
