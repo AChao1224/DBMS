@@ -30,12 +30,12 @@ def make_architecture():
          "Stack Exchange Data Dump：Posts / Users / Comments / Votes / Badges\n"
          "PostHistory / PostLinks / Tags + 随版本提供的查找与审核类 XML",
          "#EAF1FB"),
-        ("② 暂存与校验层（stg_*，不计入 20 张表）",
+        ("② 暂存与校验层（stg_*，不计入 22 张基线表）",
          "stg_* 暂存表 · 字段校验 · 孤儿/异常隔离 · import_batch 批次与校验值",
          "#E4EDF9"),
-        ("③ 核心库 · 20 张表",
-         "内容域 10 张 + 用户互动与审核域 10 张（主键 / 外键 / 检查约束）\n"
-         "自引用外键可延迟；跨行规则由触发器校验",
+        ("③ 核心库 · 15 张基线表",
+         "内容域 10 张 + 用户互动域 5 张（主键 / 外键 / 检查约束）\n"
+         "审核/公告 5 张为可选扩展（有 XML 时启用）；自引用可延迟，跨行规则由触发器校验",
          "#DEE8F6"),
         ("④ 派生与治理层 · 7 张表",
          "tag_stats · tag_cooccurrence · user_activity_summary · analysis_job\n"
@@ -57,7 +57,7 @@ def make_architecture():
                 fontproperties=REG, fontsize=9.6, color=INK, linespacing=1.45)
 
     labels = [
-        "ETL：Python lxml.iterparse 流式解析 → CSV → 暂存",
+        "ETL：Python lxml.iterparse 流式解析 → COPY 暂存",
         "校验入库：COPY 批量装载 · 事务提交 · 幂等重跑",
         "派生计算：存储过程统一刷新；增量场景由触发器维护",
         "只读访问：视图 / 脱敏 / 参数化查询",
@@ -72,7 +72,10 @@ def make_architecture():
                 fontproperties=REG, fontsize=10.2, color=NAVY,
                 bbox=dict(facecolor="white", edgecolor="none", pad=2.0))
 
-    ax.text(50, 2.0,
+    ax.text(50, 3.2,
+            "口径：22 张基线 = 15 核心 + 7 派生；审核/公告 5 张为可选扩展（有文件时 27 张）",
+            ha="center", va="center", fontproperties=REG, fontsize=9.6, color="#7F7F7F")
+    ax.text(50, 0.8,
             "安全与审计贯穿全程：角色分权 · 脱敏视图 · 审计日志 · XML 外部实体（XXE）防护",
             ha="center", va="center", fontproperties=REG, fontsize=9.6, color="#7F7F7F")
 

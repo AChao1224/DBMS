@@ -63,8 +63,10 @@ for name in ("users", "audit_log"):
 r = client.get("/object/posts?page=1")
 html = r.get_data(as_text=True)
 check(r.status_code == 200, "GET /object/posts?page=1 返回 200")
-check("<p>How do I index a small table?</p>" not in html if "How do I index a small table?" in html else True,
-      "posts.body 的 HTML 被转义（未以原始标签输出）")
+cells = re.findall(r'<td><div class="cell">(.*?)</div></td>', html, re.S)
+check(any("&lt;p&gt;" in cell for cell in cells)
+      and not any(re.search(r"<p(?:\s|>)", cell) for cell in cells),
+      "posts.body 含 HTML 且已转义（未输出原始标签）")
 r = client.get("/object/posts?page=2")
 check(r.status_code == 200, "GET /object/posts?page=2 返回 200")
 

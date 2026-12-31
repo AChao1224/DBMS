@@ -38,7 +38,7 @@ WITH answer_votes AS (
         a.id,
         a.parent_id,
         a.score,
-        (a.id = q.accepted_answer_id) AS is_accepted,
+        (q.accepted_answer_id IS NOT NULL AND a.id = q.accepted_answer_id) AS is_accepted,
         count(v.id) FILTER (WHERE v.vote_type_id = 2) AS upvotes,
         count(v.id) FILTER (WHERE v.vote_type_id = 3) AS downvotes
     FROM posts a

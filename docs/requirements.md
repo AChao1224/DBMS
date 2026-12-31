@@ -2,7 +2,7 @@
 
 - owner：A；任务：A3；版本：v1.0（2026-12-31）
 - 依据：课程任务书（第二大类第 2 题）、`docs/review/plan-alignment-review.md`、真实 dump 剖析 `docs/profiling/content.md`、`docs/data.md`
-- 评审状态：**A 已完成自检；B、C 评审意见待补**（见 `docs/reviews.md`）。评审后如有变更，按 `docs/decisions.md` 的流程同步。
+- 评审状态：**A 已完成自检；C 已补接口核对结论（通过）；B 的逐条书面评审待补**（见 `docs/reviews.md` §4）。评审后如有变更，按 `docs/decisions.md` 的流程同步。
 - 范围口径：以实际 dump 为准，采用 **22 张基线**（内容域 10 + 用户互动域 5 + 派生/治理域 7）；审核/公告 5 张表是可选扩展，文件存在时扩展到 27 张。表中 8 个核心 XML 全部存在，但 3 个类型查找 XML 与 5 个审核/公告 XML 不存在，详见 `docs/profiling/content.md`。
 
 ## 1 目标与范围
@@ -129,7 +129,7 @@
 | BR-07 | 审核/公告关系：文件存在时保留 5 张审核/公告表及外键；当前文件不存在，按 22 张基线不建空表，并在 ER/字典中标注可选扩展 | `docs/data.md`、A 的 ER/字典、B 的 020/040、C 的 050/060/070、C 的 README |
 | BR-08 | 隐私最小化：`users` 的 `about_me`、`location`、`website_url`、`last_access_date` 等不进入只读前端；研究输出只用聚合或公开字段。真实 `Users.xml` 没有 `email_hash`/`profile_image_url`（B2），安全脚本按实际列实现，不造空列 | C 的 `v_users_public`、`docs/security.md`、`tests/security_tests.sql`（c-b6 已按 B2 修正触发器） |
 
-> BR-01/02 与总体方案一致；BR-03 按 D-014 从“仅竖线”修正为“双格式”；BR-04 增加对本数据 `Users.Id=-1` 的说明；BR-07 按实际 22 张基线表述。以上修订需 B/C 评审确认，记入 `docs/reviews.md` 与 `docs/decisions.md`。
+> BR-01/02 与总体方案一致；BR-03 按 D-014 从“仅竖线”修正为“双格式”；BR-04 增加对本数据 `Users.Id=-1` 的说明；BR-07 按实际 22 张基线表述。以上修订已由 C 做接口核对；**B 的逐条书面评审仍待补**，记入 `docs/reviews.md` 与 `docs/decisions.md`。
 
 ## 7 需求追溯矩阵
 
@@ -156,9 +156,9 @@
 4. **孤儿策略**：A2 内容域 12 组引用孤儿为 0（-1 为哨兵）；B2 发现 Votes.PostId 有 242 个孤儿（2.2%），B4 已采用“保留全部行 + 导入后 `NOT VALID` 外键”（D-018），新写入仍受检查；如换站点出现其他孤儿，按评审 §5 记录，不静默删行/改 NULL。
 5. **Users 实际列**：B2 确认 12 个实际字段（无 EmailHash/ProfileImageUrl/Age）、`AccountId` 无重复可唯一、`Id=-1` 为 Community；B3 `020` 已按此落地，C 的 080 已删除不存在的审计列并合入 `main`（D-008/D-016）。B4 的真实导入在独立测试库通过，主库 `sedb`/最终验收仍待确认。
 6. **Posts.FavoriteCount**：真实 Posts 无此属性；A 的 010 不建列；C 的 B6 050 已从 `v_question_detail` 移除 `q.favorite_count`，并合入 `main`（D-023/D-028）。如果全员要保留该字段，必须改数据版本/口径，不能只在 A 的表里加空列。
-7. **评审**：B/C 的实现已使用并合并 A 的 requirements/ER；但 B/C 对 requirements/ER 的逐条书面评审记录尚未正式给出（`docs/reviews.md` §4），本文件不伪造“通过”。
+7. **评审**：B/C 的实现已使用并合并 A 的 requirements/ER；C 已在 `c-finish` 补接口核对结论（通过，`docs/reviews.md` §4）；**B 的逐条书面评审记录仍待 B 本人补**，本文件不伪造 B 的签收。
 
 ## 9 评审与变更
 
-- A 自检：FR-01–FR-08、BR-01–BR-08、RQ1–RQ3 与表/列追溯到第 6/7 节；B/C 评审后更新。
+- A 自检：FR-01–FR-08、BR-01–BR-08、RQ1–RQ3 与表/列追溯到第 6/7 节；C 接口核对通过；B 的逐条书面评审待补。
 - 任何需求/结构变更：问题→选项→决定→理由→影响文件，记入 `docs/decisions.md`；G1 后只记录待办，G3 后只修错。

@@ -4,6 +4,63 @@
 
 维护约定：每次提交 / 合并后在**顶部**新增对应分支 / 日期的条目，注明类型（新增 / 变更 / 修复 / 文档 / 数据）与提交短哈希；不要只写“update”。
 
+## 2026-12-31 — `c-finish`（代码复核：BR-02 触发器、视图快照与生成脚本修复）
+
+### 合并
+
+- 合并 `origin/main`（`941ebfe`，含 A 的 `a-sync` 文档/ER 同步）到 `c-finish`；解决 `docs/decisions.md`、`docs/reviews.md`、`docs/data_dictionary_content.md`、`docs/design_notes.md` 的冲突，保留 C 的真实数据复跑状态与 A 的最新评审结构。随后按用户要求将 `c-finish` 合并到 `main`。
+
+### 修复
+
+- **BR-02 触发器加固**：`trg_accept_answer_check` 原来只校验 `accepted_answer_id` 的赋值；回答随后改 `parent_id`/`post_type_id` 会使既有采纳关系静默失效（真实库实测可复现）。触发事件扩展为 `accepted_answer_id, parent_id, post_type_id`，并新增“已采纳回答移动/改类型被拒”的回归用例（`tests/b6_objects_tests.sql`）。
+- **被删用户显示名**：`v_question_detail.owner_display_name` 改为 `COALESCE(users.display_name, posts.owner_display_name)`；真实数据中 8 个 `owner_user_id IS NULL` 的问题恢复历史显示名快照（`sql/050_views_query.sql`）。
+- **前端 XSS 回归断言**：`tests/smoke_web.py` 不再用“存在固定夹具字符串才断言”的空条件；改为解析 `posts` 单元格，确认真实数据中的 HTML 已被转义。仍为 18 项 PASS。
+- **计划配图/Word 口径**：`make_figures.py` 的架构图由旧的“核心库 20 张 + 用户互动与审核域 10 张”改为“核心 15 张（10 + 5）+ 7 派生 = 22 基线；审核/公告 5 张可选”；`generate_plan_docx.py` 修正剩余“20 张表”措辞，重新生成配图与两份 Word 方案。
+- **权限口径说明**：`docs/security.md`、`docs/report/09`、`docs/etl.md` 明确 `etl_writer` 只具备 DML/刷新权限；全量 ETL 的 TRUNCATE 与 `fk_votes_post` DDL 需对象所有者/超级用户执行（最小权限设计，不扩权）。
+- **状态同步**：`docs/decisions.md` 的 D-010/D-018/D-019/D-022 与 `docs/reviews.md` 第 4 节补充实际状态；B 对 requirements/ER 的正式逐条签收仍待 B 本人补。
+- **证据刷新**：真实库 `sedb_c_real` 重应用 050/070/080 并重跑安全/B6/RQ/verify/web，日志已刷新；新增 `070` 回归用例在真实数据与夹具上通过；真实数据快照回退 8 条写入 `c-real-summary.log`。
+
+### 影响
+
+- B6 对象总账仍为 6 视图 + 4 过程 + 3 触发器 + 1 函数（未新增对象），但 `trg_accept_answer_check` 的触发事件与校验语义增强。
+- 无核心表数据变更；真实数据测试库仅应用 `CREATE OR REPLACE` 定义并重跑测试，测试事务均回滚。
+
+## 2026-12-31 — `c-finish`（C 收尾：真实数据复跑、RQ2 修复、报告/PPT/Word 合稿）
+
+- 分支基于 `main` `6155d7b`，并并入 A 的 `a-sync`（`9228be4`，5 个文档同步提交）。
+
+### 新增
+
+- 真实数据验证：C 在独立库 `sedb_c_real`（WSL PG14.25，A/B/C 正式脚本 + B4 ETL）上完成 bioacoustics 全链路复跑；日志 `docs/test-results/c-real-*.log` 与总结 `docs/test-results/c-real-data-validation.md`。
+- 报告第 9–11 章：`docs/report/09_security_privacy.md`、`10_frontend.md`、`11_division_summary.md`（安全隐私、前端、分工与总结/AI 贡献）。
+- 最终交付：`StackExchange逆向工程与本地数据库设计报告.docx`（由 `build_final_report.py` 从 01–11 章合稿，43 页，含附录）、`StackExchange项目_答辩演示.pptx`（12 页，由 `make_final_ppt.py` 生成，含讲稿备注）。
+- 验收与 AI 汇总：`docs/acceptance.md`、`ai-log/summary.md`；`ai-log/C.md` 增加 C-10 记录。
+- 真实数据截图：`docs/screenshots/real_*.png`（Flask + Edge 无头；测试账号口令用后重置）。
+- 新决策 D-029：RQ2 `is_accepted` 显式处理“未采纳问题”，消除 NULL 分组（见 `docs/decisions.md`）。
+
+### 变更 / 修复
+
+- **RQ2 修复**：`analysis/RQ2_answer_quality.sql` 改为 `(q.accepted_answer_id IS NOT NULL AND a.id = q.accepted_answer_id)`；真实数据从三组变为 `false=1,001 / true=227`（合计 1,228）。
+- **B6 真实数据复跑**：`tests/b6_objects_tests.sql` 5 节在真实数据上 PASS；唯一 SKIP 是 `fk_votes_post`（NOT VALID）阻止孤儿注入，`fn_orphan_report` 报告存量 242 条孤儿（`c-real-b6.log`）。
+- **分析结果回填**：`docs/analysis_results.md` 用真实结果替换合成结果（RQ1 206 标签/1,273 共现对；RQ2 5 桶与采纳对比；RQ3 注册年份/声望/徽章分段）。
+- **状态同步**：`docs/report/06`、`ppt_slide_08.md`、`docs/security.md`、`docs/frontend.md`、`tests/README.md`、`docs/planning/b-c-split.md`、`docs/decisions.md`、`docs/data_dictionary.md`、`docs/env.md`、`docs/report/04_logical.md`、`README.md` 全部更新为真实数据与已完成状态。
+- **两份 Word 分工方案**：`generate_plan_docx.py` 与 `make_task_plan_docx.py` 更新 B6 归 C、22 张基线 + 5 张可选（有文件时 27）、对象总账 6+4+3+1、脚本顺序含 015、角色权限与数据版本；重新生成两份 `.docx`。
+- **PPT**：`docs/report/ppt_slide_08.md` 定稿；新增 C 的第 9–11 页内容源稿（最终 PPT 第 9–11 页含 DeepSeek 贡献、前端、分工/验证/待确认）；第 2–7 页沿用 A/B 的 22/27 口径。
+- **C 的 A 同步**：并入 A 的 5 个 `a-sync` 提交，报告 1–4 章不再有“B 的 020 未合入/待 B4”旧句。
+
+### 验证
+
+- 真实数据（PG14.25）：`sql/run_all.sql` exit 0；ETL 28,294 行、post_tag 1,596、0 拒收、1.48s；verify_counts/constraints PASS；security 5 节 PASS；B6 5 节 PASS（1 SKIP）；RQ1–RQ3 成功；前端 18 项 PASS。
+- B 的 PG16.10 验证：真实数据 B4/B7 + security/RQ/web 通过；B6 合成夹具 5 节通过（仍保留其历史记录）。
+- 最终报告/PPT 用 Python 生成；PPT 用 PowerPoint COM 逐页渲染检查；Word 可用 Word 打开（43 页、30 张表）。PDF 导出在本机 Word COM 下超时，未产出；Word 版为最终稿。
+
+### 待办 / 未闭环
+
+- [ ] 真实数据最终导入空主库 `sedb`（B 的 Windows PG16.10）并做 G4 验收；当前测试库为 `sedb_c_real`/`sedb_b4_test`。
+- [ ] 在 PG16 真实库上再跑一遍 `tests/b6_objects_tests.sql`（C 已在 PG14.25 真实数据通过；B 的 PG16 B6 为合成夹具）。
+- [ ] 小组确认 D-006（RQ 分工）、D-015（是否换官方包/中等站点）、D-018（242 孤儿是否清理后 VALIDATE）、`close_reason_types` 去留。
+- [ ] 各成员在 `ai-log/*.md` 人工复核清单签字。
+
 ## 2026-12-31 — `main`（B8 报告 5/7/8 章与 PPT 5/7 页）
 
 包含提交：`d54c4cd`（B8 报告/PPT 草稿，并同步 C 的第 6 章/第 8 页真实数据口径）。

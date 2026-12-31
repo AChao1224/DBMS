@@ -1,7 +1,7 @@
 # C / B6 本地联调夹具（tests/fixtures）
 
-这些文件**只用于 C/B6 分支的本地验证**，不是 A/B 的交付物，也不是最终的数据库初始化脚本。
-合并 A 的正式 `010` 与 B 的正式 `020` 后，应改用正式脚本，停用或删除本目录的占位夹具。
+这些文件**只用于一次性测试库的逻辑边界/权限验证**，不是 A/B 的交付物，也不是最终的数据库初始化脚本。
+A 的正式 `010/015`、B 的正式 `020/005/040/ETL` 与 C 的 `030/050/060/070/080` 均已合入；真实数据全链路验证见 `docs/test-results/c-real-data-validation.md`。本目录保留作合成边界测试（尤其孤儿注入，真实库有 FK 无法注入）。
 
 ## 文件
 
@@ -20,7 +20,7 @@
 ## 警告
 
 - `c_base_stub.sql` 与 `run_c_local.sh` **只能用于一次性测试库**（默认 `sedb_test`），绝不能对共享库 / 真实数据库执行；
-- 夹具的表 / 列是 C 脚本与前端联调所需的最小结构；A 的正式 `010` 与 B 的正式 `020` 尚未合入，夹具不能替代它们；
+- 夹具的表 / 列是 C 脚本与前端联调所需的最小结构；A 的正式 `010/015` 与 B 的正式 `020` 已合入并在真实数据上验证，夹具不能替代它们；
 - 合成数据（5 用户 / 5 标签 / 5 问题 / 5 回答等）仅用于功能验证，不代表真实 Stack Exchange 数据。
 
 ## 快速运行
@@ -40,9 +40,9 @@ python tests/smoke_web.py
 
 `sedb_web` 是本地测试登录账号的示例（需自建并 `GRANT web_ro TO sedb_web`）；切勿把测试口令写入仓库。
 
-## 与正式脚本的差异（合并前必查）
+## 与正式脚本的差异（已核对）
 
-1. C/B6 的 `030/050/060/070/080` 依赖 A 的 `tags`、`posts`、`comments`、`post_history`、`post_links`、`post_tag`、`tags` 与 B 的 `users`、`badges`、`votes`/`vote_types` 的列；夹具只保留 C/B6 所需的最小列。**A 的 010 正式落地后要核对列名**（尤其是 `posts.answer_count/view_count/comment_count`、`tags.excerpt_post_id/wiki_post_id`、`post_links.related_post_id` 等）；
+1. C/B6 的 `030/050/060/070/080` 依赖 A 的 `tags`、`posts`、`comments`、`post_history`、`post_links`、`post_tag`、`tags` 与 B 的 `users`、`badges`、`votes`/`vote_types` 的列；夹具只保留 C/B6 所需的最小列。正式 `010/020` 的真实列名已与 `050/060/070/080` 对齐并在真实数据验证（`v_question_detail` 已移除不存在的 `favorite_count`）；
 2. `stg_*` 表由 B 的 `005_staging.sql` 创建，本夹具只建两个占位用于验证 080 的前缀授权；正式环境应以 B 的暂存表为准；
-3. 本地验证环境为 PostgreSQL 14.25；目标为 PostgreSQL 16，合并前需重跑（详见 `docs/test-results/c-local-validation.md`）；
-4. 真实数据导入（B 的 B4）尚未实现；`run_c_local.sh` 中的合成数据不能代表真实 bioacoustics 数据上的统计结果。
+3. 夹具验证环境为 PostgreSQL 14.25；B 已在 PostgreSQL 16.10 上用 `run_c_local.sh sedb_c_test` 复跑通过（`b-b6-pg16-integration.md`）；真实数据则在 C 的 PG14.25 独立库与 B 的 PG16 测试库验证；
+4. 真实数据导入（B 的 B4）已实现；`run_c_local.sh` 中的合成数据不能代表真实 bioacoustics 数据上的统计结果。

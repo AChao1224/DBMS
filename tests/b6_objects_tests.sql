@@ -353,6 +353,7 @@ DECLARE
     v_own_answer      bigint;
     v_other_answer    bigint;
     v_other_question  bigint;
+    v_move_question   bigint;
 BEGIN
     SELECT q.id,
            (SELECT a.id FROM public.posts AS a
@@ -372,6 +373,32 @@ BEGIN
 
     -- 合法：指向自己的回答
     UPDATE public.posts SET accepted_answer_id = v_own_answer WHERE id = v_q_id;
+
+    -- 非法：把已被采纳的回答移到别的问题（否则原采纳关系会静默失效）
+    SELECT id INTO v_move_question
+    FROM public.posts
+    WHERE post_type_id = 1 AND id <> v_q_id
+    ORDER BY id LIMIT 1;
+    IF v_move_question IS NOT NULL THEN
+        BEGIN
+            UPDATE public.posts
+            SET parent_id = v_move_question
+            WHERE id = v_own_answer;
+            RAISE EXCEPTION 'FAIL: 已采纳回答被移到其他问题后仍成功';
+        EXCEPTION WHEN check_violation THEN
+            RAISE NOTICE 'PASS: 已采纳回答的 parent_id 变更被 trg_accept_answer_check 拒绝';
+        END;
+    END IF;
+
+    -- 非法：把已被采纳的回答改成问题类型
+    BEGIN
+        UPDATE public.posts
+        SET post_type_id = 1, parent_id = NULL
+        WHERE id = v_own_answer;
+        RAISE EXCEPTION 'FAIL: 已采纳回答被改成问题后仍成功';
+    EXCEPTION WHEN check_violation THEN
+        RAISE NOTICE 'PASS: 已采纳回答的 post_type_id 变更被 trg_accept_answer_check 拒绝';
+    END;
 
     -- 非法：指向另一个问题的回答
     SELECT a.id INTO v_other_answer

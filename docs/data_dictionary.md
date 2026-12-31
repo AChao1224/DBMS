@@ -97,6 +97,6 @@ A 的 10 张表共 59 个目标列；逐列的“源属性→目标列→类型�
 ## 6 待补齐项
 
 1. B2/B3/B4/B5/B6/B7 与 C 的 030/080 均已合入 `main`；`vote_types`/`close_reason_types` 种子已落地；B6 `050` 的 favorite_count 冲突已关闭。
-2. 真实数据最终导入空的主库 `sedb` / G4 最终验收口径（当前 B4 在独立测试库 `sedb_b4_test` 通过）；B6 合成夹具测试的真实数据重跑（`tests/b6_objects_tests.sql`）待补；
+2. 真实数据最终导入空的主库 `sedb` / G4 最终验收口径（当前 B4 在独立测试库 `sedb_b4_test` 通过；C 在独立库 `sedb_c_real` 完成真实数据 B6 复跑）；**C 的 B6 真实数据重跑已在 PG14.25 完成，PG16 真实库的最终 B6 复跑与主库 G4 待确认**；
 3. `close_reason_types` 去留最终确认；
 4. 若换站点/官方 Archive.org 包，重跑 A2/B2/C1，更新本汇总、ER、010 和种子。

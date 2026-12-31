@@ -1,0 +1,179 @@
+SET
+      tag_name       | post_count | question_count | answer_count | avg_score |       last_post_date       
+---------------------+------------+----------------+--------------+-----------+----------------------------
+ pamguard            |         69 |             69 |            0 |      4.97 | 2026-03-31 11:34:54.967+08
+ recording           |         50 |             50 |            0 |      8.82 | 2025-06-25 13:16:09.817+08
+ analysis            |         42 |             42 |            0 |      8.86 | 2026-02-10 15:56:33.057+08
+ r                   |         41 |             41 |            0 |      6.15 | 2026-03-10 12:50:56.76+08
+ soundtrap           |         41 |             41 |            0 |      5.51 | 2026-01-15 18:20:35.743+08
+ pam                 |         35 |             35 |            0 |      6.91 | 2026-01-27 10:48:00.58+08
+ hydrophone          |         30 |             30 |            0 |      6.77 | 2025-09-02 11:11:58.74+08
+ noise               |         30 |             30 |            0 |      9.70 | 2025-05-30 11:57:40.44+08
+ soundscape          |         28 |             28 |            0 |      8.82 | 2025-06-30 08:11:45.603+08
+ raven               |         27 |             27 |            0 |      4.48 | 2026-03-17 02:26:10+08
+ equipment           |         26 |             26 |            0 |      6.50 | 2025-06-25 13:16:09.817+08
+ calibration         |         25 |             25 |            0 |      9.68 | 2024-08-19 08:49:44.903+08
+ microphone          |         23 |             23 |            0 |      7.13 | 2025-05-20 15:03:21.407+08
+ fieldwork           |         21 |             21 |            0 |      7.71 | 2025-06-25 13:16:09.817+08
+ hardware            |         19 |             19 |            0 |      9.05 | 2024-09-15 10:26:37.213+08
+ bird                |         18 |             18 |            0 |     10.67 | 2025-05-30 11:57:40.44+08
+ machine-learning    |         18 |             18 |            0 |      9.78 | 2026-03-09 15:01:26.213+08
+ automated-detection |         17 |             17 |            0 |      9.82 | 2025-03-18 15:13:38.34+08
+ spectrogram         |         17 |             17 |            0 |      5.00 | 2025-05-15 23:36:51.753+08
+ underwater          |         17 |             17 |            0 |      6.76 | 2025-06-30 08:11:45.603+08
+(20 rows)
+
+         tag_a          |        tag_b         | cooccurrence_count 
+------------------------+----------------------+--------------------
+ r                      | spectrogram          |                  9
+ recording              | microphone           |                  9
+ pamguard               | echolocation-clicks  |                  8
+ soundscape             | analysis             |                  8
+ hydrophone             | equipment            |                  7
+ localisation           | array                |                  7
+ machine-learning       | classifier           |                  7
+ pamguard               | pamguard-viewer-mode |                  7
+ recording              | equipment            |                  7
+ recording              | fieldwork            |                  7
+ array                  | pamguard             |                  6
+ hardware               | soundtrap            |                  6
+ hydrophone             | hardware             |                  6
+ pamguard               | soundtrap            |                  6
+ recording              | experiment-design    |                  6
+ recording              | hardware             |                  6
+ automated-detection    | classifier           |                  5
+ detector               | pamguard             |                  5
+ fieldwork              | equipment            |                  5
+ fieldwork              | experiment-design    |                  5
+ hydrophone             | calibration          |                  5
+ hydrophone             | noise                |                  5
+ insect                 | air                  |                  5
+ pam                    | pamguard             |                  5
+ pamguard               | analysis             |                  5
+ r                      | analysis             |                  5
+ r                      | python               |                  5
+ species-identification | call-identification  |                  5
+ water                  | noise                |                  5
+ analysis               | matlab               |                  4
+(30 rows)
+
+  tag_name  |    year    | question_count 
+------------+------------+----------------
+ analysis   | 2022-01-01 |             31
+ analysis   | 2023-01-01 |              2
+ analysis   | 2024-01-01 |              5
+ analysis   | 2025-01-01 |              2
+ analysis   | 2026-01-01 |              2
+ hydrophone | 2022-01-01 |             14
+ hydrophone | 2023-01-01 |              6
+ hydrophone | 2024-01-01 |              6
+ hydrophone | 2025-01-01 |              4
+ noise      | 2022-01-01 |             23
+ noise      | 2023-01-01 |              4
+ noise      | 2024-01-01 |              1
+ noise      | 2025-01-01 |              2
+ pam        | 2022-01-01 |             21
+ pam        | 2023-01-01 |              5
+ pam        | 2024-01-01 |              4
+ pam        | 2025-01-01 |              4
+ pam        | 2026-01-01 |              1
+ pamguard   | 2022-01-01 |             25
+ pamguard   | 2023-01-01 |             21
+ pamguard   | 2024-01-01 |             11
+ pamguard   | 2025-01-01 |              8
+ pamguard   | 2026-01-01 |              4
+ r          | 2022-01-01 |             15
+ r          | 2023-01-01 |             15
+ r          | 2024-01-01 |              5
+ r          | 2025-01-01 |              5
+ r          | 2026-01-01 |              1
+ raven      | 2022-01-01 |              6
+ raven      | 2023-01-01 |              7
+ raven      | 2024-01-01 |              8
+ raven      | 2025-01-01 |              4
+ raven      | 2026-01-01 |              2
+ recording  | 2022-01-01 |             31
+ recording  | 2023-01-01 |             14
+ recording  | 2024-01-01 |              2
+ recording  | 2025-01-01 |              3
+ soundscape | 2022-01-01 |             16
+ soundscape | 2023-01-01 |              5
+ soundscape | 2024-01-01 |              3
+ soundscape | 2025-01-01 |              4
+ soundtrap  | 2022-01-01 |             15
+ soundtrap  | 2023-01-01 |             11
+ soundtrap  | 2024-01-01 |              9
+ soundtrap  | 2025-01-01 |              5
+ soundtrap  | 2026-01-01 |              1
+(46 rows)
+
+ answer_bucket | questions | accepted_questions | acceptance_rate_pct | avg_score 
+---------------+-----------+--------------------+---------------------+-----------
+ 0             |        41 |                  0 |                0.00 |      2.37
+ 1-2           |       384 |                152 |               39.58 |      6.49
+ 3-5           |       135 |                 64 |               47.41 |     11.52
+ 6-10          |        17 |                  9 |               52.94 |     18.29
+ 11+           |         6 |                  2 |               33.33 |     28.17
+(5 rows)
+
+ is_accepted | answers | avg_score | avg_upvotes | avg_downvotes 
+-------------+---------+-----------+-------------+---------------
+ f           |    1001 |      4.22 |        4.25 |          0.04
+ t           |     227 |      6.27 |        6.29 |          0.02
+(2 rows)
+
+ accepted_is_top_scored | accepted_answers 
+------------------------+------------------
+ t                      |              190
+ f                      |               37
+(2 rows)
+
+ join_year | users | avg_questions | avg_answers | avg_badges 
+-----------+-------+---------------+-------------+------------
+      2022 |  1201 |          0.37 |        0.90 |       2.37
+      2023 |   652 |          0.09 |        0.12 |       0.98
+      2024 |   856 |          0.05 |        0.02 |       0.71
+      2025 |   967 |          0.02 |        0.01 |       0.59
+      2026 |   198 |          0.04 |        0.01 |       0.56
+(5 rows)
+
+ reputation_bucket | users | avg_questions | avg_answers | avg_badges 
+-------------------+-------+---------------+-------------+------------
+ <100              |  3341 |          0.05 |        0.03 |       0.70
+ 100-999           |   510 |          0.38 |        0.73 |       3.26
+ 1k-5k             |    22 |          9.45 |       22.59 |      32.86
+ 5k-20k            |     1 |          0.00 |      221.00 |      47.00
+(4 rows)
+
+ badge_bucket | users | avg_posts | avg_answers 
+--------------+-------+-----------+-------------
+ 0            |    11 |      1.00 |        0.64
+ 1-2          |   168 |      1.12 |        0.47
+ 3-9          |   153 |      2.41 |        1.39
+ 10+          |    66 |     18.18 |       13.56
+(4 rows)
+
+  id  |          display_name          | reputation | question_count | answer_count | comment_count | vote_given_count | badge_count 
+------+--------------------------------+------------+----------------+--------------+---------------+------------------+-------------
+   46 | WMXZ                           |       8354 |              0 |          221 |           249 |                0 |          47
+ 1375 | Brian Miller                   |       1352 |              0 |           49 |            57 |                0 |          18
+   60 | Doug Gillespie                 |       2351 |              0 |           43 |            15 |                0 |          27
+  208 | Chloe                          |       3695 |             14 |           42 |            42 |                0 |          45
+  200 | Carly Batist                   |       3438 |              8 |           40 |            40 |                1 |          47
+   40 | etgriffiths                    |       3910 |             15 |           38 |            54 |                0 |          44
+  131 | Thejasvi                       |       4050 |             32 |           35 |            63 |                0 |          56
+   42 | selene                         |       3726 |             18 |           34 |           146 |                0 |          63
+  104 | Carlos Abrahams                |       1611 |              3 |           28 |             6 |                0 |          20
+   73 | Noil                           |       4062 |             31 |           27 |           101 |                3 |          62
+   93 | Shannon                        |       3704 |             15 |           25 |            54 |                0 |          49
+  127 | Dan Stowell                    |       2083 |              4 |           24 |            66 |                0 |          32
+  280 | Marinebioacoustics Aarhus Univ |       1022 |              1 |           20 |             2 |                0 |           9
+  237 | dtsavage                       |       1162 |              2 |           17 |            13 |                0 |          22
+   28 | Michael Pitzrick               |        579 |              0 |           16 |            12 |                0 |          15
+   92 | Sam Lapp                       |        561 |              1 |           15 |            11 |                0 |          10
+  186 | EcologyTom                     |        918 |              1 |           14 |             7 |                0 |          19
+  107 | Rasmus                         |        743 |              2 |           13 |            26 |                0 |          15
+  159 | ASimonis                       |       1888 |             10 |           12 |            24 |                0 |          32
+  235 | K.J. Palmer                    |        861 |              4 |           12 |            11 |                0 |          19
+(20 rows)
+

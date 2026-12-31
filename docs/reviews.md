@@ -5,6 +5,7 @@
 - 评审依据：分工方案第 2.3 节（结论只写“通过 / 修改后通过 / 不通过”）、第 6 章接口约定、`docs/review/plan-alignment-review.md`
 - 当前基线：A 的 `a-deliver` 已合入 `main`；B2/B3/B4/B5/B7/B8 与 C 的 030/080/B6 均已在 `main`。本文件由 A 按加入 `a-sync` 时的 `main` 状态更新。
 - 复核方式：A 阅读 B/C 的正式文件与 B4/B6/B7 的测试记录；A 没有在 B 的 Windows PostgreSQL 16.10 环境中重新执行 B 的测试。A 的本地 PG16.16 只用于 A 域 010/015 与接口检查。
+- **C 在 `c-finish` 补充（2026-12-31）**：A 的复核记录保留；C 已在真实 bioacoustics 数据上完成 B6/security/RQ/web 全链路复跑（`docs/test-results/c-real-data-validation.md`），最终 Word/PPT 与两份 Word 分工方案已生成并统一口径。B 对 requirements/ER 的逐条正式签收仍待 B 本人补，C 不代签。
 
 ## 1 A 自检（requirements / 内容域）
 
@@ -17,7 +18,7 @@
 | 22 表 ER + 可选 5 表 | 通过（A 自检） | ER 已按 B3 实际列更新；`docs/er_model.drawio` / `.png` |
 | 规范化论证 1NF/2NF/3NF/BCNF | 通过（A 自检） | `docs/design_notes.md` §5 |
 | A 的 010/015 在真实 ETL 中使用 | 通过 | B4 `docs/test-results/b-b4-integration.md`：8 文件/28,294 行、post_tag 1,596、重跑不翻倍 |
-| B/C 对 A 的 requirements/ER 的逐条书面评审 | **待 B/C 正式记录** | 代码已合并；A 未把合并等同于逐条文字评审，不伪造“通过” |
+| B/C 对 A 的 requirements/ER 的逐条书面评审 | **C 接口核对通过；B 正式记录待补** | 见 §4：C 已补接口核对结论；B 的逐条书面签收仍待 B 本人补 |
 
 **A 自检结论：A 域通过；A 对 B3–B8 的正式复核见 §3。**
 
@@ -40,10 +41,10 @@
 
 ### 2.3 C 接管的 B6 `050/060/070`
 
-- 复核结论：**通过（合成夹具 + A 域接口）；真实数据复跑仍待补**。
+- 复核结论（A，当时）：**通过（合成夹具 + A 域接口）**；**C 后续补充**：真实数据复跑已完成并通过，见下方证据。
 - 050 已从 `v_question_detail` 删除 `posts.favorite_count`；A 的 010 与之兼容。A 的接口测试见 `docs/test-results/a-b6-050-interface-check.md`。
 - 060 的刷新过程不写 `tag_stats.avg_score`（D-013）；`sp_run_analysis` 使用 `session_user`；070 的 `trg_accept_answer_check` 使用 A 的 `parent_id`/`accepted_answer_id`。B6 在 B 的 PG16.10 合成夹具上通过（`docs/test-results/b-b6-pg16-integration.md`）。
-- **未完成**：`tests/b6_objects_tests.sql` 的固定断言仍以合成夹具为主，未在 B4 的真实 bioacoustics 数据上重跑（与截图第 4 项一致）。因此不能写“B6 在真实数据上全绿”。
+- **C 的后续复跑（真实数据）**：在独立库 `sedb_c_real`（WSL PG14.25，A/B/C 正式脚本 + B4 ETL）上 `tests/b6_objects_tests.sql` 5 节全部 PASS；唯一 SKIP 是真实库 `fk_votes_post`（NOT VALID）阻止注入孤儿，`fn_orphan_report` 已报告存量 242 条；`security_tests.sql` 5 节、RQ1–RQ3、web 18 项同库通过。日志：`c-real-b6.log`、`c-real-security.log`、`c-real-web-smoke.txt`、`c-real-data-validation.md`。收尾代码复核还加强了 BR-02 触发器（已采纳回答改 parent/type 被拒）与 `v_question_detail` 显示名快照回退，并新增回归。
 
 ## 3 A 对 B3–B8 的正式复核
 
@@ -56,18 +57,18 @@
 | B8 | `docs/report/05_physical.md`、`07_etl.md`、`08_performance.md`、`docs/report/ppt_slide_05.md`、`ppt_slide_07.md` | **通过（草稿）** | 与 A 的 010/015、B3/B4/B5 实际交付一致；最终 Word/PPT 合稿仍由 C/全员完成。 |
 | C1/C2/C3/C4/C5 | C 的交付 | **通过（A 域接口）** | 详见 §2；C5 前端与 C3 真实 RQ 结果由 B/C 的正式验证记录支撑，A 不代替其性能/安全签字。 |
 
-> B3–B8 的正式复核结论均为“通过（或注明测试库/草稿）”；不再使用“B3/B4/B5/B7/B8 未交付、无法评审”。真实主库导入、B6 真实数据重跑、最终合稿是剩余收尾，不是 A 对 B 文件的未复核。
+> B3–B8 的正式复核结论均为“通过（或注明测试库/草稿）”；不再使用“B3/B4/B5/B7/B8 未交付、无法评审”。C 已在真实数据完成 B6 复跑，最终 Word/PPT 已合稿；剩余主库/G4 导入与 B 对 requirements/ER 的正式书面签收。
 
 ## 4 A 的 requirements/ER 的 B/C 评审状态
 
-- B/C 的代码/文档已使用并合并 A 的 010/ER/requirements；但未看到 B/C 对 `docs/requirements.md`、`docs/er_model.drawio` 的逐条书面“通过/修改后通过/不通过”记录。
-- A 不把“已合并”冒充“逐条评审”；该条仍列待办；如 B/C 确认无异议，请在本文件补一行结论。
-- A 的 010/015 已被 B4 真实数据导入使用，ER 已按 B3 实际列修正；这不是 B/C 的 formal sign-off，但证据在 B4 测试记录中。
+- B/C 的代码/文档已使用并合并 A 的 010/ER/requirements；C 在 `c-finish` 对 A 的 `010/015` 列名、ER 核心联系与 B6 接口做了核对，并在真实数据联调中验证，未发现阻塞（见 `c-real-data-validation.md`、`docs/report/06`、`docs/acceptance.md`）。这属于 C 侧的接口核对结论，不是 B 的签收。
+- **B 的逐条书面“通过/修改后通过/不通过”记录仍待 B 本人补**；C 不代签。A 不把“已合并”冒充“逐条评审”。
+- A 的 010/015 已被 B4 真实数据导入使用，ER 已按 B3 实际列修正；证据在 B4 测试记录中。
 
 ## 5 关闭条件（当前收尾）
 
 1. **主库/G4**：是否把真实数据最终导入空库 `sedb` 并确认为最终验收库（B4 目前用 `sedb_b4_test`/`sedb_rebuild_test`）。
-2. **B6 真实数据**：C 的 `tests/b6_objects_tests.sql` 固定断言仍以合成夹具为主，需在真实 bioacoustics 数据上重跑并留证据。
-3. **Word/PPT**：最终 Word/PPT 合稿，以及两份 Word 分工方案中的 B6 归属、22/27 表口径同步（当前主文档仍待更新）。
-4. **B/C 对 A 的书面评审**：补一条通过/修改后通过/不通过的记录（§4）。
+2. **B6 真实数据**：C 已在真实 bioacoustics 数据上重跑并留证据（`c-real-b6.log`、`c-real-data-validation.md`）；B 的 PG16 版本为合成夹具，PG16 真实库复跑可按需补做。
+3. **Word/PPT**：最终 Word/PPT 已合稿，两份 Word 分工方案中的 B6 归属与 22/27 表口径已更新（根目录最终文件与 `docs/report/11`）。
+4. **B/C 对 A 的书面评审**：C 的接口核对已补记在 §4；B 的逐条书面签收仍待 B 本人补（§4）。
 5. `close_reason_types` 去留、官方 Archive.org 原包与否，仍按 `docs/decisions.md` 的全员决策处理。

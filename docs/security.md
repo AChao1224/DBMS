@@ -3,7 +3,7 @@
 - owner：C
 - 对应任务：C4（安全与隐私）
 - 对应实现：`sql/080_security.sql`、`tests/security_tests.sql`
-- 状态：安全方案与脚本已实现并本地验证（合成数据，PostgreSQL 14.25）；`c-b6` 已按 B2 真实 Users 字段修正 080（删除 `email_hash` / `profile_image_url` 引用，D-016），B6 的例程（050/060/070）已由 C 实现并验证；待 A 的 010、B 的 020 / ETL 正式联调后并入总报告
+- 状态：**已完成**。A 的 010/015、B 的 020/005/040+ETL、C 的 030/050/060/070/080 已合入 `main`；安全测试在真实 bioacoustics 数据（WSL PG14.25 独立库 `sedb_c_real`，A/B/C 正式脚本 + B4 ETL）与 B 的 PG16.10 测试库均通过；`c-b6` 已按 B2 真实 Users 字段修正 080（删除 `email_hash` / `profile_image_url` 引用，D-016），B6 的例程（050/060/070）已由 C 实现并验证
 - 相关：`docs/decisions.md`、`docs/derived_design.md`、`docs/frontend.md`
 
 ## 1  目标与边界
@@ -38,7 +38,7 @@
 | 角色 | 定位 | 核心权限（最小必要） | 明确禁止 |
 |---|---|---|---|
 | `db_owner` | 建库 / 迁移 / 运维 | schema `public` 的 USAGE + CREATE；现有表 / 序列 / 函数的 ALL PRIVILEGES | 不作为前端或分析的日常连接账号 |
-| `etl_writer` | 导入与刷新 | 核心表 14 张 `SELECT/INSERT/UPDATE/DELETE`；`stg_*` 表 `SELECT/INSERT/UPDATE/DELETE/TRUNCATE`；`import_batch` 的 `SELECT/INSERT/UPDATE`；序列 USAGE；刷新过程 EXECUTE | 无 DDL；不能读 / 写 `audit_log`；不能读派生统计表（导入后由过程刷新）；不能调用 `sp_run_analysis` |
+| `etl_writer` | 增量导入与刷新 | 15 张核心表（内容 10 + 用户互动 5，含 `users`）的 `SELECT/INSERT/UPDATE/DELETE`；`stg_*` 表 `SELECT/INSERT/UPDATE/DELETE/TRUNCATE`；`import_batch` 的 `SELECT/INSERT/UPDATE`；序列 USAGE；刷新过程 EXECUTE | 无 DDL；**不能 TRUNCATE 核心表或 ALTER 约束**，因此全量重载 ETL 需由对象所有者/超级用户执行（默认 `sedb`）；不能读 / 写 `audit_log`；不能读派生统计表（导入后由过程刷新）；不能调用 `sp_run_analysis` |
 | `analyst_ro` | 研究分析 | 20 张非敏感基表 `SELECT`；`v_users_public` 与 C 的 4 个查询视图（050）`SELECT`；派生统计 / 任务 / 结果表 `SELECT`；3 个刷新过程与 `sp_run_analysis` EXECUTE | 不能读 `users` 基表、`audit_log` 基表、`v_audit_public`；不能直接写任何表（含 `analysis_job` / `analysis_result`）；不能 EXECUTE `web_ro` 不可调用的例程 |
 | `web_ro` | 前端只读展示 | 20 张非敏感基表 `SELECT`；`v_users_public`、`v_audit_public` 与 C 的 4 个查询视图（050）`SELECT` | 不能读 `users` / `audit_log` 基表；不能写任何对象；不能 EXECUTE 任何刷新 / 分析 / 质检例程 |
 | `auditor` | 审计与质检 | `audit_log`、`import_batch`、`v_import_qc` 的 `SELECT`；`v_users_public`、`v_audit_public` 只读；可 EXECUTE `fn_orphan_report` | 不能读业务表 / 不能写 |
@@ -113,7 +113,7 @@ FROM audit_log AS a;
 | SQL 注入 | 前端全部使用 `psycopg.sql.Identifier` + 参数化值；对象名 / 列名只取自数据库元数据（白名单）；不拼接用户输入 | `web/app.py` |
 | 存储型 XSS | Jinja2 自动转义；模板不使用 `|safe`；`posts.body` 等 HTML 原样显示为文本 | `web/templates/*.html`；测试中 `<p>` 被转义为 `&lt;p&gt;` |
 | 应用误写 / 误删 | 前端仅 GET 路由；连接强制 `default_transaction_read_only=on`；使用 `web_ro` 角色 | `web/app.py` |
-| XXE / 恶意 XML | B 的 ETL 使用 lxml `iterparse` 并禁用 DTD / 外部实体（待 B 在 `import_dump.py` 落实；C 在评审与安全文档中列为验收项） | 见第 9 节接口；C1 剖析工具只用标准库 `ElementTree`（不开启外部实体解析） |
+| XXE / 恶意 XML | B 的 ETL 使用 lxml `iterparse` 并禁用 DTD / 外部实体（`resolve_entities=False`、`no_network=True`、`load_dtd=False`；`huge_tree` 仅用于大文件）；C1 剖析工具只用标准库 `ElementTree`（不开启外部实体解析） | `etl/import_dump.py`；`tests/security_tests.sql` 不直接测 XML，B 的 ETL 说明与评审记录 |
 | 审计日志被应用篡改 | 仅 `auditor` 可读；web/analyst/etl 无写权限；`audit_log` 无 UPDATE/DELETE 授权给应用角色 | `080`；测试第 1 节 |
 | 凭据泄露 | 连接串 / 口令只放环境变量；`.env*` 与 `data/` 在 `.gitignore`；仓库不存私钥 | `.gitignore`、`docs/frontend.md` |
 | 大文件 / 慢查询拖垮演示 | 导入分批提交；前端分页不 `COUNT(*)`；`LIMIT` 固定上限；可在 DB 连接上另配 `statement_timeout` | `web/app.py`；ETL 说明（B） |
@@ -142,11 +142,11 @@ FROM audit_log AS a;
 
 1. C 已在 060 以 `SECURITY DEFINER` 实现 `sp_refresh_tag_stats`、`sp_refresh_tag_cooccurrence`、`sp_refresh_user_activity`、`sp_run_analysis`、`fn_orphan_report`（函数 / 过程所有者 = 对象所有者 / 运维账号）。**原因**：080 只授予 `etl_writer` / `analyst_ro` 这些例程的 `EXECUTE`，没有授予派生表 / `analysis_job` / `analysis_result` 的 INSERT/UPDATE 权限；若例程是 SECURITY INVOKER，调用会因权限不足失败。`060` 与 `080` 都已对所需的 5 个例程收回 `PUBLIC` 的默认 EXECUTE，再按角色授权；
 2. `sp_run_analysis` 写 `analysis_job.requested_by` 用 `session_user`（不是 `current_user`），否则审计 / 任务归属会记到过程所有者（已实现）；
-3. C 的 4 个查询视图（050）不包含 `users` 的敏感列（已实现并测试）；`v_user_activity` 只取公开字段，`v_question_detail` 只取 `users.display_name`；`v_import_qc` 不包含 `note` / `source_file`；
+3. C 的 4 个查询视图（050）不包含 `users` 的敏感列（已实现并测试）；`v_user_activity` 只取公开字段，`v_question_detail` 的 `owner_display_name` 优先取 `users.display_name`，被删用户时回退 `posts.owner_display_name` 公开快照；`v_import_qc` 不包含 `note` / `source_file`；
 4. B 的 ETL 必须：流式解析、禁 DTD / 外部实体、参数化 SQL / COPY、凭据用环境变量、导入脚本不打印连接串；`stg_*` 前缀与 `080` 动态授权约定一致；
 5. B 的 `users` 列若增删（例如换用官方 Archive.org 包后出现 `email_hash` / `profile_image_url` / `age`），需同步 080 的审计 `UPDATE OF` 列表、`v_users_public` 列、`tests/security_tests.sql` 的敏感列清单；当前真实数据没有这些列（D-016）；
 6. `fn_orphan_report` 已由 C 在 060 实现（17 项隐含外键检查），080 将其 EXECUTE 授予 `etl_writer` / `analyst_ro` / `auditor`；
-7. **A 的 010 / ER / 数据字典与 B 的 020 尚未落地**（D-021）：安全测试目前基于合成夹具的预期列名 + B2 的真实 users 字段；正式脚本落地后需在 PostgreSQL 16 重跑全部安全测试。
+7. A 的 010/015、B 的 020/005/040+ETL 已合入并在真实数据上验证（D-021 解除）；C 在独立库 `sedb_c_real`（PG14.25）真实数据上重跑安全/B6/RQ/web，B 在 PG16.10 测试库真实数据上重跑 security/RQ/web 与 B6 合成夹具。剩余为 G4 主库 `sedb` 的最终导入验收（由 B/小组确认）。
 
 ## 10  安全测试与证据
 
@@ -164,7 +164,11 @@ psql -d sedb -v ON_ERROR_STOP=1 -f tests/security_tests.sql
 4. `etl_writer` 更新 `users.location` 成功并触发审计（事务内验证后回滚）；
 5. 非敏感更新不写审计，敏感更新写审计且不含原值。
 
-本地结果（合成数据，PostgreSQL 14.25）：`tests/security_tests.sql` 5 节与 `tests/b6_objects_tests.sql` 5 节**全部通过**，输出见 `docs/test-results/c-local-validation.md` 与 `c-local-validation.log`。合并前需用 A 的 010、B 的 020 + C 的 `050/060/070/080` 在 PostgreSQL 16 重跑一次。
+结果：`tests/security_tests.sql` 5 节与 `tests/b6_objects_tests.sql` 5 节**全部通过**。
+- 合成夹具（PostgreSQL 14.25）：输出见 `docs/test-results/c-local-validation.md` 与 `c-local-validation.log`；
+- 真实 bioacoustics（C 的 PG14.25 独立库，正式 A/B/C 脚本 + B4 ETL）：`c-real-security.log`、`c-real-b6.log`，汇总见 `docs/test-results/c-real-data-validation.md`；
+- B 的 PostgreSQL 16.10 测试库：真实数据 security/RQ/web 通过（`b-b4-integration.md`），B6 合成夹具通过（`b-b6-pg16-integration.md`）。
+- 剩余：主库 `sedb` 的 G4 最终导入验收由 B/小组确认；是否在 PG16 真实库上再跑一次 B6 对象测试待确认。
 
 ## 11  残余风险与后续
 

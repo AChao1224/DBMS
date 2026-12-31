@@ -1,0 +1,36 @@
+SET
+ tag_stats_rows 
+----------------
+            206
+(1 row)
+
+ cooccurrence_rows 
+-------------------
+              1273
+(1 row)
+
+ user_activity_rows 
+--------------------
+               3874
+(1 row)
+
+ source_table | source_column | orphan_rows 
+--------------+---------------+-------------
+ votes        | post_id       |         242
+(1 row)
+
+ view_q 
+--------
+    583
+(1 row)
+
+ question_owner_snapshot_fallback 
+----------------------------------
+                                8
+(1 row)
+
+  status   | rows_read | rows_loaded | rows_rejected 
+-----------+-----------+-------------+---------------
+ succeeded |     28294 |       28294 |             0
+(1 row)
+

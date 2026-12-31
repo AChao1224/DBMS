@@ -1,0 +1,13 @@
+psql:tests/verify_counts.sql:65: NOTICE:  PASS: users = 3874
+psql:tests/verify_counts.sql:65: NOTICE:  PASS: posts = 1859
+psql:tests/verify_counts.sql:65: NOTICE:  PASS: comments = 1700
+psql:tests/verify_counts.sql:65: NOTICE:  PASS: votes = 11069
+psql:tests/verify_counts.sql:65: NOTICE:  PASS: badges = 4786
+psql:tests/verify_counts.sql:65: NOTICE:  PASS: post_history = 4688
+psql:tests/verify_counts.sql:65: NOTICE:  PASS: post_links = 112
+psql:tests/verify_counts.sql:65: NOTICE:  PASS: tags = 206
+psql:tests/verify_counts.sql:65: NOTICE:  PASS: post_tag = 1596
+psql:tests/verify_counts.sql:65: NOTICE:  ALL COUNT CHECKS PASSED
+DO
+psql:tests/verify_constraints.sql:122: NOTICE:  ALL CONSTRAINT CHECKS PASSED
+DO

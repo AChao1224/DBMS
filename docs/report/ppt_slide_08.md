@@ -1,7 +1,8 @@
-# PPT 第 8 页内容（草稿）——视图 / 过程 / 触发器：把派生、质检与安全闭环
+# PPT 第 8 页内容——视图 / 过程 / 触发器：把派生、质检与安全闭环
 
 - owner：C；任务：B6（2026-12-31 由 C 接管）
-- 用途：B 整合报告第 5–8 章与 PPT 第 5/7 页时直接取用；建议由 C 主讲该页（约 60–75 秒）
+- 状态：已定稿；最终 12 页统稿见仓库根目录 `StackExchange项目_答辩演示.pptx`（由 C 统稿）
+- 用途：12 页统稿 PPT 第 8 页；建议由 C 主讲该页（约 60–75 秒）
 
 ## 页面标题
 
@@ -20,11 +21,11 @@
 
 底部一行硬证据：
 
-> **验证**：`tests/b6_objects_tests.sql` 5 节 PASS（合成夹具 PG14.25）；`tests/security_tests.sql` 5 节 PASS；`web_ro` 不能执行刷新/分析例程；B4 已在真实 bioacoustics/PG16 上验证 ETL/security/RQ/web，B6 固定期望测试尚未在真实数据上重跑。
+> **验证**：`tests/b6_objects_tests.sql` 5 节在**真实 bioacoustics 数据**（A/B/C 正式脚本 + B4 ETL，独立库 `sedb_c_real`，PG14.25）上全部 PASS；`tests/security_tests.sql` 5 节、`tests/smoke_web.py` 18 项同库 PASS；PG16 上的 B4/security/RQ/web 与 B6 合成夹具复跑由 B 验证。存量孤儿 `votes.post_id = 242` 由 `fn_orphan_report` 如实报告（真实库 FK 阻止孤儿注入，故该注入用例 SKIP）。
 
 ## 建议口播（约 60 秒）
 
-> “C 接管 B6 后，把原来分散在 B/C 接口里的视图、过程和触发器补齐了。四个查询视图负责把常用查询封装成只读入口，并且不暴露 users 的敏感列；三个刷新过程都是可重复执行的，`tag_stats.avg_score` 是生成列，所以过程只维护分子分母，不会写错；`sp_run_analysis` 把分析任务和 `analysis_result` 串起来，失败任务也会保留 failed 状态。两个触发器分别守住‘采纳答案必须同题且是回答’和‘标签统计的增量维护’；第三个触发器 `trg_users_audit` 是 080 的安全审计，按真实 Users 字段删掉了不存在的列。对象总账现在是 6 视图 + 4 过程 + 3 触发器 + 1 函数；所有例程都收回了 PUBLIC 默认 EXECUTE，只按角色授权。这些在合成夹具上全部测过；真实数据上 B4 已经跑通 ETL/security/RQ/web，B6 的固定期望测试还没有在真实数据上重跑。”
+> “C 接管 B6 后，把原来分散在 B/C 接口里的视图、过程和触发器补齐了。四个查询视图负责把常用查询封装成只读入口，并且不暴露 users 的敏感列；三个刷新过程都是可重复执行的，`tag_stats.avg_score` 是生成列，所以过程只维护分子分母，不会写错；`sp_run_analysis` 把分析任务和 `analysis_result` 串起来，失败任务也会保留 failed 状态。两个触发器分别守住‘采纳答案必须同题且是回答’和‘标签统计的增量维护’；第三个触发器 `trg_users_audit` 是 080 的安全审计，按真实 Users 字段删掉了不存在的列。对象总账现在是 6 视图 + 4 过程 + 3 触发器 + 1 函数；所有例程都收回了 PUBLIC 默认 EXECUTE，只按角色授权。这些在合成夹具和真实 bioacoustics 数据上都全部测过；真实数据上 B4 也跑通了 ETL/security/RQ/web，唯一 SKIP 是库里已有外键阻止孤儿注入，而函数已经正确报告了 242 条存量孤儿。”
 
 ## 现场演示顺序（可选，30 秒）
 
@@ -50,7 +51,7 @@ FROM fn_orphan_report() WHERE orphan_rows > 0;
 
 ## 备注（讲稿备查）
 
-- 演示以 `tests/fixtures/run_c_local.sh` 建好的夹具库为准；真实库已由 B4 导入，security/RQ/web 已验证，但 B6 固定期望测试仍以夹具为准，**不要把夹具断言说成真实数据结论**；
+- 演示可用 `tests/fixtures/run_c_local.sh` 建好的夹具库或真实库 `sedb_c_real`（C 的 WSL PG14.25）；真实数据测试结论以 `c-real-b6.log` 为准，合成夹具只补充孤儿注入等边界；
 - 关键设计取舍：为什么用触发器而不是外键（同题约束）；为什么要 `sedb.skip_tag_stats_trigger`（批量导入性能）；为什么 `avg_score` 用生成列（避免过程写平均分导致不一致）；
-- 未决项：A 的 `010`/B 的 `020` 已合入；`fn_orphan_report` 在真实数据上报告 242 个 `votes.post_id` 历史孤儿；`sp_run_analysis` 仅存每种 RQ 的代表性结果集；
-- 若被问“RQ3 投票指标”：B2 发现 `Votes.UserId` 仅 8 行有值（6 BountyStart + 2 Favorite），故 RQ3 的 `vote_given_count` 在真实数据上会很弱，需在报告 limitation 中说明或改用徽章/发帖指标（D-017）。
+- 未决/边界：`fn_orphan_report` 在真实数据上报告 242 个 `votes.post_id` 历史孤儿（D-018）；`sp_run_analysis` 仅存每种 RQ 的代表性结果集；主库 `sedb` 的最终 G4 导入由 B/小组确认；
+- 若被问“RQ3 投票指标”：B2 发现 `Votes.UserId` 仅 8 行有值（6 BountyStart + 2 Favorite），故 RQ3 的 `vote_given_count` 在真实数据上会很弱，报告 limitation 已说明（D-017）。

@@ -1,0 +1,20 @@
+PASS: GET / 返回 200
+PASS: 首页列出可访问对象（26 个）
+PASS: 首页存在 v_users_public（脱敏用户视图）
+PASS: 首页不直接列出 users 基表
+PASS: 首页不直接列出 audit_log 基表
+PASS: GET /healthz 返回 ok
+PASS: /object/users 返回 404（web_ro 无权限）
+PASS: /object/audit_log 返回 404（web_ro 无权限）
+PASS: GET /object/posts?page=1 返回 200
+PASS: posts.body 含 HTML 且已转义（未输出原始标签）
+PASS: GET /object/posts?page=2 返回 200
+PASS: GET /object/v_users_public 返回 200
+PASS: v_users_public 页面不出现敏感列名 about_me
+PASS: v_users_public 页面不出现敏感列名 location
+PASS: v_users_public 页面不出现敏感列名 website_url
+PASS: v_users_public 页面不出现敏感列名 last_access_date
+PASS: v_users_public 页面不出现敏感列名 account_id
+PASS: 带注入样式字符的对象名返回 404
+
+ALL WEB SMOKE TESTS PASSED

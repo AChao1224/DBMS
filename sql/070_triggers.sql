@@ -10,9 +10,10 @@
 --   1. 本文件提供 2 个触发器：trg_accept_answer_check、trg_tag_stats_inc。
 --      全组第 3 个触发器 trg_users_audit 在 080_security.sql。
 --   2. trg_accept_answer_check 按“同题 + 是回答”校验 accepted_answer_id；普通 FK 无法表达。
---      ETL 注意：大量导入时要么先写 accepted_answer_id = NULL、在回答入库后单独 UPDATE，
---      要么在导入阶段禁用该触发器、导入后用校验 SQL 检查（见 docs/derived_design.md 与
---      docs/etl 约定）。否则“问题先于其回答入库”会触发校验失败。
+--      除设置 accepted_answer_id 外，也阻止把已被某问题采纳的回答移动到别的问题或改成非回答类型
+--      （否则已存在的采纳关系会静默失效）。ETL 注意：大量导入时要么先写 accepted_answer_id = NULL、
+--      在回答入库后单独 UPDATE，要么在导入阶段禁用该触发器、导入后用校验 SQL 检查
+--      （见 docs/derived_design.md 与 docs/etl 约定）。否则“问题先于其回答入库”会触发校验失败。
 --   3. trg_tag_stats_inc 对 post_tag 的增删改按受影响 tag 重算 tag_stats（不逐行加减 avg_score）；
 --      批量导入时可 `SET sedb.skip_tag_stats_trigger = 'on'` 跳过增量维护，导入后调用
 --      sp_refresh_tag_stats() 统一刷新（见 docs/derived_design.md 2.1）。
@@ -30,6 +31,26 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 BEGIN
+    -- 已有的采纳关系：若被采纳回答被移动到别的问题或改成非回答，
+    -- 指向它的问题的 accepted_answer_id 会变成非法引用；必须在这里阻止。
+    IF TG_OP = 'UPDATE'
+       AND (NEW.post_type_id IS DISTINCT FROM OLD.post_type_id
+            OR NEW.parent_id IS DISTINCT FROM OLD.parent_id)
+    THEN
+        IF EXISTS (
+            SELECT 1
+            FROM public.posts AS q
+            WHERE q.accepted_answer_id = NEW.id
+              AND (
+                  NEW.post_type_id IS DISTINCT FROM 2
+                  OR NEW.parent_id IS DISTINCT FROM q.id
+              )
+        ) THEN
+            RAISE EXCEPTION 'post % is referenced as an accepted answer and cannot change its parent or post type', NEW.id
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+
     IF NEW.accepted_answer_id IS NULL THEN
         RETURN NEW;
     END IF;
@@ -59,15 +80,15 @@ REVOKE ALL ON FUNCTION public.trg_accept_answer_check_fn() FROM PUBLIC;
 
 DROP TRIGGER IF EXISTS trg_accept_answer_check ON public.posts;
 CREATE TRIGGER trg_accept_answer_check
-    BEFORE INSERT OR UPDATE OF accepted_answer_id
+    BEFORE INSERT OR UPDATE OF accepted_answer_id, parent_id, post_type_id
     ON public.posts
     FOR EACH ROW
     EXECUTE FUNCTION public.trg_accept_answer_check_fn();
 
 COMMENT ON FUNCTION public.trg_accept_answer_check_fn() IS
-    'trg_accept_answer_check 的支撑函数：accepted_answer_id 必须指向同 parent_id 且 post_type_id=2 的回答';
+    'trg_accept_answer_check 的支撑函数：accepted_answer_id 必须指向同 parent_id 且 post_type_id=2 的回答；并阻止被采纳回答改 parent/type 使既有采纳关系失效';
 COMMENT ON TRIGGER trg_accept_answer_check ON public.posts IS
-    '校验 accepted_answer_id：仅问题可设；目标必须是同题回答（B6，BR-02）';
+    '校验 accepted_answer_id：仅问题可设；目标必须是同题回答；被采纳回答不得移动或改类型（B6，BR-02）';
 
 -- ----------------------------------------------------------------------------
 -- 2) trg_tag_stats_inc：post_tag 增删改后按受影响标签重算 tag_stats

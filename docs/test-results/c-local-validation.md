@@ -4,6 +4,8 @@
 - 分支：`c-b6`（基于最新 `main`；B6 已由 C 接管）
 - 范围：C2–C5（DDL、分析 SQL、安全、前端）与 **B6（050 视图 / 060 过程 / 070 触发器）** 的本地联调；C1 真实 dump 剖析
 - 性质：C2–C5、B6 的验证数据是**合成夹具**，不是真实 dump 入库后的结果；C1 使用真实站点 bioacoustics（2026-03-31 社区镜像）
+- **后续状态（c-finish）**：真实数据的全链路复跑已完成（`sedb_c_real`，PG14.25；正式 A/B/C 脚本 + B4 ETL），含 security 5 节、B6 5 节、RQ、web 18 项；本文保留为合成夹具的边界/权限记录。真实数据结果见 `docs/test-results/c-real-data-validation.md`
+- **收尾代码复核（c-finish）**：`070` 触发器加固（已采纳回答改 parent/type 被拒）与新增回归用例已在合成夹具（本日志，已刷新）和真实数据通过；`050` 显示名回退、`tests/smoke_web.py` 转义断言加固见 `c-real-data-validation.md`。测试库名为 `sedb_code_check`（本次重跑）
 
 ## 1  环境
 
@@ -132,11 +134,11 @@ $env:SEDB_PAGE_SIZE="3"
 .venv\Scripts\python tests\smoke_web.py
 ```
 
-## 6  已知限制与合并前必做
+## 6  当时的限制（均已在 c-finish 解除）
 
-1. **不是 PostgreSQL 16**：本地只有 PG 14.25；合并前应在 PG16 上重跑 `030/050/060/070/080`、安全测试、B6 测试与 RQ 查询；
-2. **A 的正式 `010` / ER / 数据字典与 B 的正式 `020` 仍未进入仓库**：当前 `050` / `060` / `070` 以夹具中的预期列名（A 的 010 口径）+ B2 的真实 users 字段验证；需要 A/B 正式脚本到位后用真实表结构重跑，若列名不同需按 `docs/decisions.md` 同步更新；
-3. **B6 目前只在合成夹具上验证**：尚未在真实 bioacoustics 数据上跑真实 `050/060/070`（需要 B 的 B4 导入器把 8 个核心 XML 装入 010/020）；真实 `sp_run_analysis` / RQ / 前端数据待 B4 完成后重跑；
-4. **B 的 B4 ETL 尚未实现**：`etl/import_dump.py` 目前只是 CLI 骨架；Tags 双格式、`import_batch`、触发器导入策略需在 B4 落地后联调；
-5. **数据源**：C1 使用社区镜像而非官方 Archive.org 原包（D-015）；若换官方包 / 站点，重跑 C1 工具并核对 Tags 编码与字段；
-6. 页面截图基于合成数据与 PG14 环境，仅用于证明界面与脱敏行为。
+1. ~~不是 PostgreSQL 16~~：本记录环境为 PG14.25；B 已在 PG16.10 上复跑 B6/安全夹具与真实数据 security/RQ/web；C 也在 PG14.25 真实数据完成复跑（`c-real-data-validation.md`）。最后的 G4 主库验收仍待确认；
+2. ~~A 的 010/015 与 B 的 020 未合入~~：均已合入并在真实数据上验证；050 的 `favorite_count` 已删除（D-028）；
+3. ~~B6 只在合成夹具验证~~：C 在真实 bioacoustics 数据上复跑 B6 5 节通过；孤儿注入 SKIP 并记录（`c-real-b6.log`）；
+4. ~~B 的 ETL 未实现~~：B4 ETL 已实现，真实导入 28,294 行、post_tag 1,596、重跑不翻倍；
+5. **数据源仍为社区镜像**（D-015 待确认）：若换官方包/站点，重跑 C1/A2/B2 并核对字段；
+6. 本目录夹具的合成数据只作边界/权限验证；真实截图见 `docs/screenshots/real_*.png`。

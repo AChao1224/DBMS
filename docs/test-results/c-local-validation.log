@@ -1,49 +1,10 @@
 == 1/9 基表占位 + 合成样例（按 B2 真实 users 字段） ==
-psql:tests/fixtures/c_base_stub.sql:9: NOTICE:  drop cascades to 38 other objects
-DETAIL:  drop cascades to table content_license
-drop cascades to table post_types
-drop cascades to table link_types
-drop cascades to table history_types
-drop cascades to table vote_types
-drop cascades to table close_reason_types
-drop cascades to table tags
-drop cascades to table posts
-drop cascades to table comments
-drop cascades to table post_history
-drop cascades to table post_links
-drop cascades to table post_tag
-drop cascades to table users
-drop cascades to table badges
-drop cascades to table votes
-drop cascades to table stg_posts
-drop cascades to table stg_error
-drop cascades to table tag_stats
-drop cascades to table tag_cooccurrence
-drop cascades to table user_activity_summary
-drop cascades to table analysis_job
-drop cascades to table analysis_result
-drop cascades to table import_batch
-drop cascades to table audit_log
-drop cascades to view v_question_detail
-drop cascades to view v_tag_usage
-drop cascades to view v_user_activity
-drop cascades to view v_import_qc
-drop cascades to function sp_refresh_tag_stats()
-drop cascades to function sp_refresh_tag_cooccurrence()
-drop cascades to function sp_refresh_user_activity()
-drop cascades to function sp_run_analysis(text,text,jsonb)
-drop cascades to function fn_orphan_report()
-drop cascades to function trg_accept_answer_check_fn()
-drop cascades to function trg_tag_stats_inc_fn()
-drop cascades to view v_users_public
-drop cascades to view v_audit_public
-drop cascades to function users_audit_fn()
 == 2/9 C 派生与治理层 DDL（030） ==
 == 3/9 查询视图（050，B6 由 C 接管） ==
 == 4/9 过程/函数（060，B6） ==
 == 5/9 触发器（070，B6） ==
-psql:sql/070_triggers.sql:60: NOTICE:  trigger "trg_accept_answer_check" for relation "public.posts" does not exist, skipping
-psql:sql/070_triggers.sql:137: NOTICE:  trigger "trg_tag_stats_inc" for relation "public.post_tag" does not exist, skipping
+psql:sql/070_triggers.sql:81: NOTICE:  trigger "trg_accept_answer_check" for relation "public.posts" does not exist, skipping
+psql:sql/070_triggers.sql:158: NOTICE:  trigger "trg_tag_stats_inc" for relation "public.post_tag" does not exist, skipping
 == 6/9 安全脚本（080） ==
 psql:sql/080_security.sql:166: NOTICE:  trigger "trg_users_audit" for relation "users" does not exist, skipping
 == 7/9 刷新派生层 ==
@@ -75,11 +36,13 @@ psql:tests/b6_objects_tests.sql:233: NOTICE:  PASS: 三个刷新过程重复执�
 == B6 4/5 sp_run_analysis（RQ1/RQ2/RQ3/ADHOC/失败任务） ==
 psql:tests/b6_objects_tests.sql:344: NOTICE:  PASS: sp_run_analysis 的 RQ1/RQ2/RQ3/ADHOC/失败任务行为符合约定
 == B6 5/5 触发器与 fn_orphan_report ==
-psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 其他问题的回答被 trg_accept_answer_check 拒绝
-psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 指向问题（而非回答）的 accepted_answer_id 被拒绝
-psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 非问题（回答）行不能设置 accepted_answer_id
-psql:tests/b6_objects_tests.sql:450: NOTICE:  PASS: trg_tag_stats_inc 在 post_tag 增删后按标签重算 tag_stats
-psql:tests/b6_objects_tests.sql:491: NOTICE:  PASS: fn_orphan_report 能统计 votes.post_id 孤儿
+psql:tests/b6_objects_tests.sql:441: NOTICE:  PASS: 已采纳回答的 parent_id 变更被 trg_accept_answer_check 拒绝
+psql:tests/b6_objects_tests.sql:441: NOTICE:  PASS: 已采纳回答的 post_type_id 变更被 trg_accept_answer_check 拒绝
+psql:tests/b6_objects_tests.sql:441: NOTICE:  PASS: 其他问题的回答被 trg_accept_answer_check 拒绝
+psql:tests/b6_objects_tests.sql:441: NOTICE:  PASS: 指向问题（而非回答）的 accepted_answer_id 被拒绝
+psql:tests/b6_objects_tests.sql:441: NOTICE:  PASS: 非问题（回答）行不能设置 accepted_answer_id
+psql:tests/b6_objects_tests.sql:477: NOTICE:  PASS: trg_tag_stats_inc 在 post_tag 增删后按标签重算 tag_stats
+psql:tests/b6_objects_tests.sql:518: NOTICE:  PASS: fn_orphan_report 能统计 votes.post_id 孤儿
 == ALL B6 TESTS PASSED ==
        result        
 ---------------------

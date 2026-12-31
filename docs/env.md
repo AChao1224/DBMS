@@ -100,6 +100,8 @@ COPY 2（临时表 2 行）
 psycopg connect + SELECT current_database(), current_user, version() 通过
 C 的 tests/fixtures/run_c_local.sh sedb_c_test 在 PostgreSQL 16.10 上 exit 0 通过
 （030/080、安全测试、RQ1–RQ3；测试库 sedb_c_test，使用合成夹具数据）
+B 的 sedb_b4_test：真实 bioacoustics 建库/导入/security/RQ/web 通过；sedb_c_test 完成 B6 合成夹具复跑
+C 的 sedb_c_real：WSL PostgreSQL 14.25，使用 A/B/C 正式脚本 + 真实数据；security/B6/RQ/web 全部通过
 ```
 
 联调记录：[`docs/test-results/b-t6-pg16-integration.md`](test-results/b-t6-pg16-integration.md)。

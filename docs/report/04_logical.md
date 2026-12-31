@@ -164,13 +164,13 @@ post_tag(post_id, tag_id)
 - 约束测试 12 个负例全部被拒（`docs/test-results/a-content-constraint-tests-pg16.txt`）；自引用可延迟、问题/回答 CHECK、标签 UK、许可 FK、post_tag PK、users FK 均按预期。
 - C 的 030 在 A 的 010 + users 占位后创建成功（`docs/test-results/a-c030-compat-pg16.txt`）；C 的 080 已按 B2 删除不存在的 `email_hash`/`profile_image_url` 引用并合入 `main`（D-008/D-016）。
 - C 的 B6 `050` 已在 `main` 中移除 `q.favorite_count`；仅删该列后 4 个视图曾创建成功（`docs/test-results/a-b6-050-interface-check.md`），该问题已关闭。
-- B3 `020`、B4 `005+ETL`、B5 `040`、B7 `run_all`/重建、B8 报告与 PPT、B6 `050/060/070`（C 接管）均已合入 `main`；真实数据在独立测试库完成导入/安全/RQ/前端验证。B6 的 `b6_objects_tests.sql` 仍以合成夹具断言为主，真实数据重跑与主库 `sedb` 最终导入/验收待确认。
+- B3 `020`、B4 `005+ETL`、B5 `040`、B7 `run_all`/重建、B8 报告与 PPT、B6 `050/060/070`（C 接管）均已合入 `main`；真实数据在 B 的 PG16.10 测试库与 C 的 PG14.25 独立库完成导入/安全/RQ/前端验证；C 还在真实数据上重跑了 `tests/b6_objects_tests.sql`（5 节 PASS，孤儿注入因真实 FK 被拒而 SKIP，函数已报告存量 242 条；`c-real-data-validation.md`）。主库 `sedb` 的最终导入/验收待确认。
 
 ## 4.7 未决问题（不伪造完成）
 
-1. 是否把真实数据最终导入空的主库 `sedb` / 确认 G4 的最终验收入口；B4 目前已在独立测试库 `sedb_b4_test` 与 `sedb_rebuild_test` 验证。
+1. 是否把真实数据最终导入空的主库 `sedb` / 确认 G4 的最终验收入口；B4 目前已在独立测试库 `sedb_b4_test` 与 `sedb_rebuild_test` 验证，C 在 PG14.25 独立库 `sedb_c_real` 完成真实数据复跑。
 2. `close_reason_types` 去留；若删除，22 口径变 21，需同步 README/报告/验收。
 3. D-006 RQ1/RQ2 是否移交给 A/B；A 未擅自搬动 C 的 SQL。
 4. 是否使用 Archive.org 官方原包；当前为社区镜像。
-5. C 的 `tests/b6_objects_tests.sql` 固定期望仍以合成夹具为主，真实数据上的 B6 复跑待补。
+5. ~~C 的 `tests/b6_objects_tests.sql` 固定期望仍以合成夹具为主，真实数据上的 B6 复跑待补~~：**已在真实数据（PG14.25 独立库）完成**；PG16 真实库上的 B6 复跑与主库 G4 待确认。
 6. A 的本地 PG16 验证是 A 域 010/015、C 的 030 与 B6 050 的接口检查；最终 G4 以主库复跑为准。

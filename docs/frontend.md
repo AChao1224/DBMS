@@ -3,7 +3,7 @@
 - owner：C
 - 对应任务：C5（前端只读列表页）
 - 对应代码：`web/app.py`、`web/templates/`、`web/static/`、`tests/smoke_web.py`
-- 状态：已实现并在本地测试库验证（Flask test_client + 无头浏览器截图）；截图为**合成样例数据**，不是真实 dump。真实 dump 已取得（bioacoustics，2026-03-31 社区镜像，见 `docs/data.md`），但尚未由 B 的 ETL 导入；导入后同一页面可直接展示真实数据（无需改代码）
+- 状态：**已完成并在合成夹具与真实 bioacoustics 数据上验证**。`tests/smoke_web.py` 18 项在真实数据独立库 `sedb_c_real` 上全部通过（`docs/test-results/c-real-web-smoke.txt`），B 也在 PG16.10 真实测试库上通过（`b-b4-integration.md`）。页面无需改代码即可展示真实数据；`docs/screenshots/real_*.png` 是真实数据测试库的页面截图，`index.png`、`object_posts.png`、`object_v_users_public.png` 为早期合成样例截图（保留作布局对照）
 - 依赖：`sql/080_security.sql` 已执行；连接账号为 `web_ro` 角色的成员（见 `docs/security.md`）
 
 ## 1  目标与边界
@@ -67,19 +67,21 @@ $env:SEDB_WEB_PORT = "5000"          # 默认 5000
 
 ## 3  页面与交互
 
-页面截图（合成样例库，`SEDB_PAGE_SIZE=5`）：
+页面截图（真实测试库 `sedb_c_real`，2026-12-31；`SEDB_PAGE_SIZE=20`）：
 
-![首页：可访问的 26 个对象](screenshots/index.png)
+![首页：可访问的 26 个对象](screenshots/real_index.png)
 
 *首页：表 20 个 + 视图 6 个；`users` 与 `audit_log` 基表不在清单中，由脱敏视图替代。*
 
-![posts 表：分页列表](screenshots/object_posts.png)
+![posts 表：分页列表](screenshots/real_object_posts.png)
 
-*posts 表第 1 页：宽表横向滚动；长文本截断显示（240 字符），正文 HTML 被转义为文本。*
+*posts 表第 1 页（真实数据）：宽表横向滚动；长文本截断显示（240 字符），正文 HTML 被转义为文本。*
 
-![v_users_public：脱敏用户视图](screenshots/object_v_users_public.png)
+![v_users_public：脱敏用户视图](screenshots/real_object_v_users_public.png)
 
-*v_users_public：仅 id、display_name、reputation、creation_date、views、up_votes、down_votes 七列。*
+*v_users_public（真实数据）：仅 id、display_name、reputation、creation_date、views、up_votes、down_votes 七列。*
+
+> 早期合成样例截图（`index.png`、`object_posts.png`、`object_v_users_public.png`）保留作布局对照；页面结构相同。真实截图由本地 Flask + Edge 无头模式抓取；截图中的公开显示名不作为报告统计结论。
 
 路由：
 
@@ -113,10 +115,24 @@ $env:SEDB_WEB_PORT = "5000"          # 默认 5000
 
 > 说明：本应用不做“对象名白名单文件”，白名单就是数据库返回的“当前账号有权限的对象”。如果 DBA 误给 `web_ro` 授权 `users` 基表，页面会如实显示——这是数据库授权问题，应由安全测试（`tests/security_tests.sql`）拦截，而不是在应用里硬编码隐藏。换句话说，**权限边界在数据库，应用只负责按权限展示**。
 
-## 5  本地验证结果（合成样例）
+## 5  本地验证结果（真实数据）
 
-环境：Windows + WSL Ubuntu 22.04 + PostgreSQL 14.25；Python 3.13.3；Flask 3.1.3；psycopg 3.3.11。
-命令与真实输出：
+环境：Windows Python 3.13 + WSL Ubuntu 22.04 + PostgreSQL 14.25；Flask 3.1.3；psycopg 3.3.11；测试库 `sedb_c_real`（A/B/C 正式脚本 + B4 导入的真实 bioacoustics 数据）；前端账号为 `web_ro` 成员。
+
+真实数据命令与输出：
+
+```text
+$ $env:SEDB_DSN = "host=127.0.0.1 port=5432 dbname=sedb_c_real user=... password=..."
+$ python tests/smoke_web.py
+PASS: GET / 返回 200
+PASS: 首页列出可访问对象（26 个）
+...
+ALL WEB SMOKE TESTS PASSED
+```
+
+完整输出见 `docs/test-results/c-real-web-smoke.txt`（18 项）；真实数据首页为 20 张基表 + 6 个视图，`users`/`audit_log` 基表不可见，`posts` 共 1,859 行、`v_users_public` 可正常展示。
+
+合成夹具上的同一组断言也全部通过（`docs/test-results/c-local-validation.md`）；以下保留当时的命令输出作为对照：
 
 ```text
 $ python tests/smoke_web.py        # SEDB_DSN 指向 sedb_web（web_ro 成员），SEDB_PAGE_SIZE=3
@@ -138,7 +154,7 @@ PASS: 带注入样式字符的对象名返回 404
 ALL WEB SMOKE TESTS PASSED
 ```
 
-完整输出见 `docs/test-results/web-smoke-output.txt`；截图命令与数据库验证见 `docs/test-results/c-local-validation.md`。
+合成样例输出见 `docs/test-results/web-smoke-output.txt`（文本与上面同构）；截图命令与数据库验证见 `docs/test-results/c-local-validation.md`。真实数据日志见 `docs/test-results/c-real-web-smoke.txt`。
 
 **对象数口径（完整基线 + C 的 4 个查询视图（050）都存在时）**：
 
