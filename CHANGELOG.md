@@ -1,0 +1,89 @@
+# 更新日志（CHANGELOG）
+
+本文件记录仓库层面的重要更新。完整差异见 Git 提交记录（`git log`），逐条设计决策见 [`docs/decisions.md`](docs/decisions.md)，测试证据见 [`docs/test-results/`](docs/test-results/)。
+
+维护约定：每次提交 / 合并后在**顶部**新增对应分支 / 日期的条目，注明类型（新增 / 变更 / 修复 / 文档 / 数据）与提交短哈希；不要只写“update”。
+
+## 2026-12-31 — `c-deliver`（C 任务实现，未合入 `main`）
+
+包含提交：`1c5f4c1`（C 任务实现）、`a552696`（真实 dump 剖析与 Tags 格式适配）、`2284eb3`（更新日志），以及本次补充“对 A/B 需求清单”的提交。
+
+### 新增
+
+- **C2 派生与治理层**：`sql/030_derived_governance_schema.sql`（`tag_stats`、`tag_cooccurrence`、`user_activity_summary`、`analysis_job`、`analysis_result`、`import_batch`、`audit_log` 共 7 张表，含生成列 `avg_score`、约束与局部索引）；设计说明 `docs/derived_design.md`。
+- **C4 安全与隐私**：`sql/080_security.sql`（5 个角色、最小权限、`v_users_public`、`v_audit_public`、`trg_users_audit`、过程授权）；测试 `tests/security_tests.sql`；设计说明 `docs/security.md`。
+- **C3 分析 SQL**：`analysis/RQ1_tag_cooccurrence.sql`、`RQ2_answer_quality.sql`、`RQ3_user_growth.sql`；样例结果 `docs/analysis_results.md`。
+- **C5 前端**：`web/`（Flask 只读列表页：动态对象发现、权限过滤、分页、参数化）；`tests/smoke_web.py`；`docs/frontend.md`；3 张页面截图 `docs/screenshots/`。
+- **C1 剖析工具**：`tools/profile_c_inputs.py`；`docs/profiling/lookups.md`、`derived_inputs.md`。
+- **测试夹具与验证记录**：`tests/fixtures/`（合成夹具、B 侧占位对象、一键脚本）；`docs/test-results/`（安全 / RQ 输出、前端冒烟输出、工具冒烟日志）。
+- **真实数据记录与剖析**：`docs/data.md`（来源、版本、SHA-256、文件清单、许可）；`docs/profiling/generated/bioacoustics.stackexchange.com.md`。
+- **决策记录**：`docs/decisions.md` D-001～D-015（22 张基线、`web_ro` 方案 A、新增 `v_audit_public`、Tags 编码差异、数据来源等）。
+- **AI 贡献台账**：`ai-log/C.md`（按总体方案附录模板逐条记录）。
+
+### 变更
+
+- **README**：补充当前状态（22 张基线待确认）、C 分支实现清单与链接；本次加入更新日志入口。
+- **`.gitattributes`**：增加 `*.sh text eol=lf`，避免 WSL/Linux 执行脚本时受 CRLF 影响。
+- **`tools/profile_c_inputs.py`**：支持 `<tag1><tag2>` 与 `tag1|tag2` 两种 Tags 编码；加入 `Tags.xml` 的标签名 / Count 对账；查找表缺失时输出完整实际枚举取值；同步更新报告说明。
+- **`tests/security_tests.sql`**：覆盖静态权限矩阵、脱敏视图列检查、`web_ro` 实际拒绝访问、审计触发器（敏感更新写日志、非敏感更新不写）。
+
+### 修复
+
+- **C1 Tags 解析缺陷**：2026-03-31 社区版 dump 的 `Posts.Tags` 实际为 `<tag1><tag2>`，旧解析只按 `|` 拆分导致整串标签被当成一个标签；已在 `a552696` 修复，并保留旧格式兼容。
+- **文档计数笔误**：`docs/derived_design.md` 的合成夹具样例计数由“4 个回答”更正为“5 个回答”。
+
+### 数据 / 主要发现
+
+- 实际获取的真实 dump：`bioacoustics.stackexchange.com`（`flymin/stackexchange_20260331` 社区镜像，数据截至 2026-03-31），经 `hf-mirror.com` 下载；1,893,635 字节，SHA-256 `8cfd761b903981f755742539352c53d401e4b30be177c96ba37f083b83557000`；原始数据在本地 `data/`，不入 Git。
+- 8 个核心 XML：Posts 1,859（问题 583 / 回答 1,228 / 其他类型 48）、Users 3,874、Comments 1,700、Votes 11,069、Badges 4,786、PostHistory 4,688、PostLinks 112、Tags 206；另附 `license.txt` 与 `sede-and-data-dump-schema.md`。
+- 查找表 / 审核公告类 XML 全部缺失 → 证实评审的 22 张基线口径；查找表需 A/B 用官方 schema 名称 + 实际枚举值种子化；审核公告 5 张表不建。
+- `Posts.Tags` 全部为 `<t1><t2>` 格式（583/583 帖）；标签标记 1,596 个、不同标签 206 个；`Tags.xml` 与 Posts 拆分结果双向一致，`Tags.Count` 全部一致。
+- `ContentLicense`：三文件均为 CC BY-SA 4.0；PostHistory 有 192 行缺该属性。
+- 该数据集为社区镜像，非官方 Archive.org 原包；archive.org / huggingface.co 在本机不可达。来源与限制见 `docs/data.md` 与 D-015。
+
+### 已知限制 / 待办
+
+- A/B 侧正式 `010/020/050/060/070` 尚未合入；C 的本地验证使用占位夹具（合成数据），不是真实入库结果。
+- C3 的真实 RQ 结果、C5 的真实页面数据待 B 的 ETL 将 bioacoustics 数据导入 A/B 正式表结构后重跑；本地 PG 为 14.25，合并前需在 PostgreSQL 16 复跑。
+- 两份 Word 方案 / 生成脚本中仍保留“27 张表”的旧口径；按评审建议更新为 22 张基线需 A/B 确认后统一修改（不要直接改 docx）。
+- 是否必须使用官方 Archive.org 原包、以及最终采用哪个站点，需小组 / 教师确认。
+
+### 对 A / B 的需求（C 侧依赖清单，待认领）
+
+> 以下只列 **C 的脚本 / 前端 / 报告与 A、B 正式产物联调所需** 的事项，不替代《三人具体任务分工方案》中的 A1–A9 / B1–B8；编号 `REQ-A*` / `REQ-B*` 只用于 C 分支的依赖跟踪。完成一项请勾选，并在 `docs/decisions.md` 或 PR 中附证据。
+
+#### 对 A 的需求
+
+- [ ] **REQ-A1（阻断 / 合入前必做）**：提供正式 `sql/010_content_schema.sql` 与内容域数据字典，列名与 C 依赖一致：`tags(id)`、`post_tag(post_id, tag_id)`、`posts(id, post_type_id, score, creation_date, owner_user_id, accepted_answer_id, parent_id)`、`comments(post_id, user_id)`。这些列被 C 的 `030` 外键、`tag_stats` / `tag_cooccurrence` / `user_activity_summary` 刷新过程、RQ1 / RQ2 分析 SQL 直接依赖；列名变化会同时打断 C 的 DDL、分析 SQL 与前端。另需包含 `post_types` / `link_types` / `history_types` / `content_license` 的正式 DDL 与种子。
+- [ ] **REQ-A2（阻断 / 合入前必做）**：在数据字典 / ER 中明确 **Tags 双格式**（D-014）：`<tag1><tag2>`（2026-03-31 社区镜像实测）与 `tag1|tag2`（旧 dump）都要能拆成 `post_tag`；`post_tag` 由 B 的 ETL 写入；`content_license` 覆盖 `posts` / `comments` / `post_history` 三处；`post_types` 种子至少覆盖实测 `{1, 2, 4, 5, 6}`，`link_types` 覆盖 `{1, 3}`，`history_types` 覆盖 18 个实测 ID；名称取官方 schema（随包 `sede-and-data-dump-schema.md`）。
+- [ ] **REQ-A3（阻断 / 合入前必做）**：接管并确认 `docs/decisions.md`（当前由 C 代记）中的 D-001 / D-003 / D-004 / D-006 / D-010 / D-014 / D-015：22 张基线、`web_ro` 方案 A、是否接受新增 `v_audit_public`（视图总账变为 6）、RQ1–RQ2 是否移交 A/B、B 过程需 `SECURITY DEFINER`、Tags 编码、数据来源；把状态改为“已定 / 已实现”并同步给 C。
+- [ ] **REQ-A4（P1）**：确认后将总体方案 / 分工方案 / 生成脚本中仍写“27 张表”的口径改为 22 张基线（评审第 8 节），重新生成两份 docx 与架构图；不要手改 docx。若采用 `v_audit_public`，同步把“对象总账”更新为 6 视图。README 的相应口径可由 C 配合更新。
+- [ ] **REQ-A5（P1）**：按分工矩阵完成对 C 的设计复核：ER / 数据字典与 `030` / `080` 的字段、约束、命名一致；复核 `docs/derived_design.md` 的 `tag_stats` 公式与生成列口径；复核 `docs/security.md` 的敏感字段清单（与 B 一起确认 `users` 的 `age` 等字段是否存在）。复核意见写入 `docs/reviews.md`（或 PR 评论）。
+
+#### 对 B 的需求
+
+- [ ] **REQ-B1（阻断 / 合入前必做）**：提供正式 `sql/020_users_review_schema.sql`（基线 5 表：`users`、`badges`、`votes`、`vote_types`、`close_reason_types`）。`users` 必须含 C 的 `v_users_public` 与 `trg_users_audit` 依赖的列名：`id, display_name, reputation, creation_date, views, up_votes, down_votes, about_me, location, website_url, email_hash, profile_image_url, last_access_date`；若真实字段不同 / 有 `age` 等，须同步修改 `080` 的视图与 `UPDATE OF` 列表（并与 A 的记录一致）。
+- [ ] **REQ-B2（阻断 / 合入前必做）**：`sql/050_views_query.sql` 提供 4 个视图：`v_question_detail`、`v_tag_usage`、`v_user_activity`、`v_import_qc`；视图不得选择 `users` 的敏感列（`about_me`、`location`、`website_url`、`email_hash`、`profile_image_url`、`last_access_date`、`account_id`），因为 C 的 `080` 会把这些视图授给只读角色。
+- [ ] **REQ-B3（阻断 / 合入前必做）**：`sql/060_procedures.sql` 提供 `sp_refresh_tag_stats()`、`sp_refresh_tag_cooccurrence()`、`sp_refresh_user_activity()`、`sp_run_analysis(...)`（若保留 `fn_orphan_report` 一并提供）。四者必须以 `SECURITY DEFINER` 实现（`080` 只授予 EXECUTE，不授予派生表 / 分析结果表的写权限）；`sp_run_analysis` 写 `requested_by = session_user`；`sp_refresh_tag_stats` 不得写生成列 `avg_score`；`sp_refresh_user_activity` 需包含零活跃用户；`sp_refresh_tag_cooccurrence` 做全量重算；`sp_run_analysis` 写 `analysis_result.payload` 时遵守 `docs/derived_design.md` 2.5（不得写个人敏感字段）。
+- [ ] **REQ-B4（阻断 / 合入前必做）**：`sql/070_triggers.sql` 提供 `trg_accept_answer_check` 与 `trg_tag_stats_inc`；`trg_tag_stats_inc` 对 `post_tag` 增删按受影响 tag 重算 `tag_stats`（不要逐行加减 `avg_score`）；批量导入期间先禁用 / 延迟触发器，导入后统一调用刷新过程；C 的 `080` 另建 `trg_users_audit`，不要重复。
+- [ ] **REQ-B5（阻断 / 合入前必做）**：ETL `etl/import_dump.py`（及 `005_staging.sql`、`run_all.sql`）：
+  - **Tags 解析必须同时支持 `<tag1><tag2>` 与 `tag1|tag2`**，拆成 `post_tag`；先用已下载的真实数据 `data/bioacoustics.stackexchange.com`（本地已有；队友可按 `docs/data.md` 重新下载）验证；
+  - 写 `import_batch`（字段按 `030`；行数 / 状态 / 来源文件 / SHA-256；`rows_*` 口径与评审 §5 的最终决定一致）；
+  - 核心文件按依赖顺序导入；孤儿行按 A/B 决定的策略处理；`stg_*` 前缀保持（`080` 按 `stg_%` 授权）；ETL 禁用 DTD / 外部实体（XXE）；
+  - 真实数据实测 PostHistory 有 192 行无 `ContentLicense`（按 NULL 处理）；`Posts` 有 4 / 5 / 6 类型，查找表种子需覆盖；`run_all.sql` 顺序包含 `030` 与 `080`；
+  - 提供 `docs/etl.md` 的可复现命令（C 可按它复跑）。
+- [ ] **REQ-B6（P1）**：`sql/040_indexes.sql` 不重复创建 C 在 `030` 已建的局部索引（D-009：`tag_cooccurrence_tag_b_idx`、`import_batch_started_idx`、`import_batch_name_started_idx`、`analysis_job_rq_created_idx`、`audit_log_occurred_idx`）；核心表索引按评审 §6 补齐；导入真实数据后执行刷新过程，并帮助 C 产出真实的 RQ 结果与前端数据。
+- [ ] **REQ-B7（P1）**：种子 `vote_types`（覆盖实测 12 个 ID）与 `close_reason_types`（是否保留请与 A/C 确认）；`fn_orphan_report` 若最终保留请提供；与 A 共同确认 `Users` 字段 / 敏感列（如 `age`）并同步 `080`。
+- [ ] **REQ-B8（P1）**：在 A/B 正式脚本落地后，把 `stg_*` 表名、`import_batch` 的写入方式、`sp_*` 实际签名、`run_all.sql` 顺序发到分支 / PR，供 C 更新 `080`、`analysis` 与前端联调；使用 PostgreSQL 16 从零复跑 `tests/security_tests.sql` 与 `tests/smoke_web.py`（当前仅在 PG14 合成夹具验证过）。
+
+#### 共同 / 待小组确认
+
+- [ ] 确认 D-001（22 张基线）、D-003（`web_ro` 方案 A）、D-004（新增 `v_audit_public`，视图总账 6）、D-006（RQ 是否重新分工）、D-010（B 过程 `SECURITY DEFINER`）、D-014（Tags 双格式）、D-015（社区镜像 / 官方 Archive.org 原包）。
+- [ ] 确认 `close_reason_types` 与 `fn_orphan_report` 的去留；确认最终使用哪个站点 / 版本；若必须官方 Archive.org 原包，获取后重跑 `tools/profile_c_inputs.py` 并核对 Tags 编码与文件清单。
+- [ ] 合入顺序：A/B 正式脚本 + C 的 `c-deliver`（PR）汇合 → PostgreSQL 16 从空库跑 `run_all.sql` → 导入真实数据 → 刷新 → 安全测试 → RQ → 前端冒烟 → 更新 CHANGELOG / decisions / README → 合入 `main`；C3 / C5 的真实结果由 C 在导入后回填。
+
+## 2026-12-31 — `main`
+
+- **`d51fa5c` 文档**：新增 [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md)（开工前评审：表数基线、脚本编号、`web_ro` 权限、对象总账、孤儿策略等），并在 README 的文档表加入链接。
+- **`b06820e` 文档**：新增两份课程设计 Word 方案（总体设计方案、三人具体任务分工方案）、生成脚本（`generate_plan_docx.py`、`make_task_plan_docx.py`、`make_figures.py`）、配图 `figures/`、`README.md`、`.gitignore`、`.gitattributes`。
+- **`8125745` 初始化**：仓库初始提交（仅 `README.md`）。

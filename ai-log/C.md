@@ -1,0 +1,32 @@
+# AI 贡献记录 — C 成员/任务
+
+- 记录人：C 任务分支（`c-deliver`）
+- 工具 / 模型：DeepSeek Harness（deepseek-flash）
+- 说明：按总体方案附录 B 的模板逐条记录；**以下均为 AI 生成的初稿**，已做自动化本地验证（合成数据），但**尚未经小组成员人工复核**；采纳与最终修改情况由 C / 小组确认后在“人工修改/验证”列更新。
+
+| 日期 | 成员 | 工具/模型 | 任务/问题 | 提示摘要 | 输出去向 | 采纳情况 | 人工修改/验证 | 备注 |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | 读取仓库新增评审并开始实现 C 任务、单开分支 | “读一下仓库里的新增文件，然后开始实现 C 的任务”；“做的时候自己单开一个分支方便区别” | 分支 `c-deliver`；`docs/decisions.md` D-001～D-013；`docs/derived_design.md` | 初稿 | 自动化：030 在 PG14.25 合成夹具上执行通过；人工复核待 C 成员 | 依据 `docs/review/plan-alignment-review.md` 的默认口径：22 张基线、005–080 编号、web_ro 方案 A |
+| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C2 派生与治理层设计 + DDL | “实现 C 任务” | `sql/030_derived_governance_schema.sql`；`docs/derived_design.md` | 初稿 | 自动化：建表/刷新/一致性核对通过（合成数据） | 7 表：tag_stats、tag_cooccurrence、user_activity_summary、analysis_job、analysis_result、import_batch、audit_log；`avg_score` 为生成列 |
+| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C3 研究问题分析 SQL + 样例结果 | “实现 C 任务” | `analysis/RQ1_tag_cooccurrence.sql`、`RQ2_answer_quality.sql`、`RQ3_user_growth.sql`；`docs/analysis_results.md` | 初稿 | 自动化：以 analyst_ro 在合成夹具上执行成功；结果为合成样例，非真实 dump | 真实结果待数据；RQ 分工（D-006）待确认 |
+| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C4 安全与隐私设计 / 脚本 / 测试 | “实现 C 任务” | `sql/080_security.sql`；`tests/security_tests.sql`；`docs/security.md` | 初稿 | 自动化：安全测试 5 节全部 PASS（合成数据）；待 PG16 + 正式 B 脚本复跑 | 采用评审方案 A；新增 `v_audit_public`（D-004）；B 过程需 SECURITY DEFINER（D-010） |
+| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C5 前端只读列表页 | “实现 C 任务” | `web/app.py`、`web/templates/`、`web/static/`、`web/requirements.txt`、`docs/frontend.md` | 初稿 | 自动化：`tests/smoke_web.py` 20 项 PASS；无头 Edge 截图 3 张（合成数据） | 动态对象发现 + 分页；`web_ro` 只读；敏感字段仅通过脱敏视图展示 |
+| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C1 查找字典与派生输入剖析 | “实现 C 任务” | `tools/profile_c_inputs.py`；`docs/profiling/lookups.md`；`docs/profiling/derived_inputs.md`；`docs/profiling/generated/bioacoustics.stackexchange.com.md` | 初稿 + 真实数据回填 | 自动化：工具在 9 个合成 XML 上冒烟通过；**真实 dump 剖析已完成**（bioacoustics，2026-03-31 社区镜像）；查到 8 核心 XML、无查找表 XML；Tags 为 `<...>` 格式，工具已修复 | 见 `docs/data.md` 与 D-011；原始数据未入 Git |
+| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C1 真实 dump 获取（用户问“dump 你能解决吗”） | “dump你能解决吗” | `docs/data.md`；`docs/profiling/generated/bioacoustics.stackexchange.com.md`；`tools/profile_c_inputs.py`（Tags 双格式解析、Tags.xml 对账、枚举完整取值） | 已采纳 | 自动化：经 `hf-mirror.com` 下载 1,893,635 字节 7z（SHA-256 `8cfd761b…`）；`py7zr` 解压；真实剖析运行通过；实测 Tags 全为 `<tag1><tag2>` 并修正工具 | archive.org / huggingface.co 在本机不可达；该数据集为社区镜像（非官方 Archive.org 原包），来源与限制已记录；C3/C5 真实入库结果仍待 B 的 ETL |
+| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | 本地验证记录与测试夹具 | “实现 C 任务” | `tests/fixtures/*`；`docs/test-results/c-local-validation.md`、`.log`、`web-smoke-output.txt`；`docs/screenshots/*.png` | 初稿 | 自动化：整套脚本退出码 0；日志与截图已留档 | 合成验收夹具，合并前由 A/B 正式脚本替换 |
+
+## 人工复核清单（C 成员填写）
+
+- [ ] 是否同意 D-001 / D-003 / D-004 / D-006 / D-010（与 A、B 确认）？
+- [ ] `docs/derived_design.md` 的 7 张表字段、刷新口径、`avg_score` 生成列与 B 的实现是否一致？
+- [ ] `docs/security.md` 的敏感字段清单是否与真实 `Users.xml` 字段一致（如 `age`）？
+- [ ] 是否接受新增 `v_audit_public`（D-004），或改回“不展示审计日志”的口径？
+- [ ] `analysis/*.sql` 与三个 RQ 的定义是否一致；是否按 D-006 移交？
+- [ ] 取得真实 dump 后运行 `tools/profile_c_inputs.py` 并回填 C1 文档；
+- [ ] 用 A/B 正式脚本 + PostgreSQL 16 重新执行 `tests/fixtures/run_c_local.sh` 的等价流程与 `tests/smoke_web.py`。
+
+## 说明
+
+- 本记录只覆盖 C 任务分支中 AI 参与的部分；A/B 的产出与后续人工修改由各自记录；
+- 密码 / 连接串不在本文件或仓库中；本地测试口令仅为一次性测试环境所用；
+- AI 生成的 SQL/设计仍需按课程要求由小组人工审阅并承担最终责任。

@@ -4,9 +4,8 @@
 
 ## 当前状态
 
-- 阶段：T6 环境与数据准备完成（bioacoustics 2026-03-31 社区镜像已下载、SHA256 校验、解压）；下一阶段为 T-5 数据剖析。
-- 计划规模：**22 张基线**（8 张核心 XML 表 + `post_tag` + `content_license` + 5 张种子化查找表 + 7 张派生/治理表）；审核/公告 5 张作为可选扩展，文件存在时到 27 张。C 的 `c-deliver` 分支已按 22 张基线实现；A 的总体方案 / 生成脚本口径待同步。评审见 [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md)。
-- 协作状态：C 的 `c-deliver` 分支已完成 C1–C5 初版（真实 dump 剖析、`030`/`080`、分析 SQL、前端），尚未合并到 `main`；合并时需处理 `README.md`、`docs/data.md` 等冲突。
+- 阶段：T6 环境与数据准备完成；C 的 `c-deliver` 分支已合入 `main`（C1–C5 初版）；下一阶段为 T-5 数据剖析与 A/B 联调。
+- 计划规模：**22 张基线**（8 张核心 XML 表 + `post_tag` + `content_license` + 5 张种子化查找表 + 7 张派生/治理表）；审核/公告 5 张作为可选扩展，文件存在时到 27 张。C 已按 22 张基线实现；A 的总体方案 / 生成脚本口径待同步。评审见 [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md) 与 [`docs/decisions.md`](docs/decisions.md)。
 - 三人分工：A 建模与需求、B 物理实现与性能、C 数据治理与交付；每人一块领域表组 + 一件跨领域任务。
 
 ## T6 环境（2026-12-31）
@@ -27,10 +26,24 @@
 | `StackExchange逆向工程与本地数据库设计方案.docx` | 总体设计方案：题目理解、验收对照、数据准备、需求分析、技术路线、ER 与表设计、索引/触发器/存储过程与安全、分工、进度与风险、附录 |
 | `StackExchange项目_三人具体任务分工方案.docx` | 分工落地手册：A/B/C 任务表、交接表与接口、六周周计划、验收对照、打印清单、命令速查 |
 | [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md) | 开工前评审意见：表数基线、脚本编号、web_ro 权限、对象总账、孤儿策略等待确认事项 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 更新日志：按分支 / 日期记录仓库的重要新增、变更、修复与待办 |
 | `generate_plan_docx.py` | 生成总体设计方案 Word |
 | `make_task_plan_docx.py` | 生成三人具体任务分工方案 Word |
 | `make_figures.py` | 生成总体方案中的技术架构图与核心 ER 简图 |
 | `figures/` | 方案配图（`fig_architecture.png`、`fig_er_core.png`） |
+
+## C 任务实现（已合入 `main`，按评审建议的默认口径）
+
+| 任务 | 实现 / 文档 | 状态 |
+|---|---|---|
+| C1 剖析 | `tools/profile_c_inputs.py`；[docs/profiling/lookups.md](docs/profiling/lookups.md)、[derived_inputs.md](docs/profiling/derived_inputs.md)；[真实报告](docs/profiling/generated/bioacoustics.stackexchange.com.md) | **已完成真实站点剖析**（bioacoustics，2026-03-31 社区镜像；8 核心 XML、无查找表/审核文件、Tags 为 `<tag1><tag2>`）；见 [docs/data.md](docs/data.md) |
+| C2 派生层 | [docs/derived_design.md](docs/derived_design.md)；`sql/030_derived_governance_schema.sql` | 已实现并本地验证（合成数据） |
+| C3 分析 SQL | `analysis/RQ1_tag_cooccurrence.sql`、`RQ2_answer_quality.sql`、`RQ3_user_growth.sql`；[docs/analysis_results.md](docs/analysis_results.md) | SQL 已实现；样例为合成数据 |
+| C4 安全 | [docs/security.md](docs/security.md)；`sql/080_security.sql`；`tests/security_tests.sql` | 已实现并本地验证 |
+| C5 前端 | [docs/frontend.md](docs/frontend.md)；`web/`；`docs/screenshots/` | 已实现并本地验证 |
+| 决策与验证 | [docs/decisions.md](docs/decisions.md)；[docs/test-results/c-local-validation.md](docs/test-results/c-local-validation.md)；`tests/fixtures/` | 待小组确认 / 与 A/B 正式脚本联调 |
+
+本地合成验证：`bash tests/fixtures/run_c_local.sh sedb_test`（**会清空测试库 public schema，仅用于一次性测试库**）；前端 `python tests/smoke_web.py`。说明见 `tests/fixtures/README.md`。
 
 重新生成文档（需要 Python 3.12+；本机验证为 3.12.10，`python-docx`、`matplotlib`）：
 
@@ -43,8 +56,8 @@ py make_task_plan_docx.py
 ## 数据来源
 
 - Stack Exchange Data Dump（Internet Archive 的 `stackexchange` 合集，按日期发布，XML 文件，通常打包为 7z）。
-- 官方 schema 文档：<https://meta.stackexchange.com/questions/2677>。
-- 当前实际使用：`bioacoustics.stackexchange.com`，2026-03-31 社区镜像，经 `hf-mirror.com` 下载；来源、SHA256、文件清单与许可说明见 [`docs/data.md`](docs/data.md)。若课程要求必须使用 Archive.org 官方原包，需要重新下载并核对。
+- 本次实际使用：`bioacoustics.stackexchange.com`，来自 `flymin/stackexchange_20260331` 社区镜像（数据截至 2026-03-31），经 `hf-mirror.com` 下载；来源、SHA-256、文件清单与许可说明见 [docs/data.md](docs/data.md)。本机访问 archive.org / huggingface.co 超时；正式验收如要求 Archive.org 官方原包需另行确认并重新核对。
+- 官方 schema 文档：<https://meta.stackexchange.com/questions/2677>（dump 解压目录内也附带 `sede-and-data-dump-schema.md`）。
 - 原始数据、解压目录与连接串不进入 Git（见 `.gitignore`）。
 
 ## 实现阶段计划结构

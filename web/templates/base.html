@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}数据对象{% endblock %} · Stack Exchange 数据库</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('index') }}">Stack Exchange 数据库 · 只读浏览</a>
+      <span class="mode-pill">只读连接</span>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    数据库实践课程设计 · C5 只读列表页 · schema {{ schema|default('public') }}
+  </footer>
+</body>
+</html>
