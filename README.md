@@ -15,6 +15,7 @@
 | `StackExchange逆向工程与本地数据库设计方案.docx` | 总体设计方案：题目理解、验收对照、数据准备、需求分析、技术路线、ER 与表设计、索引/触发器/存储过程与安全、分工、进度与风险、附录 |
 | `StackExchange项目_三人具体任务分工方案.docx` | 分工落地手册：A/B/C 任务表、交接表与接口、六周周计划、验收对照、打印清单、命令速查 |
 | [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md) | 开工前评审意见：表数基线、脚本编号、web_ro 权限、对象总账、孤儿策略等待确认事项 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 更新日志：按分支 / 日期记录仓库的重要新增、变更、修复与待办 |
 | `generate_plan_docx.py` | 生成总体设计方案 Word |
 | `make_task_plan_docx.py` | 生成三人具体任务分工方案 Word |
 | `make_figures.py` | 生成总体方案中的技术架构图与核心 ER 简图 |
