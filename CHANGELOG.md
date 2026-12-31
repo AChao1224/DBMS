@@ -4,6 +4,31 @@
 
 维护约定：每次提交 / 合并后在**顶部**新增对应分支 / 日期的条目，注明类型（新增 / 变更 / 修复 / 文档 / 数据）与提交短哈希；不要只写“update”。
 
+## 2026-12-31 — `main`（B8 报告 5/7/8 章与 PPT 5/7 页）
+
+包含提交：`d54c4cd`（B8 报告/PPT 草稿，并同步 C 的第 6 章/第 8 页真实数据口径）。
+
+### 新增
+
+- 报告第 5 章：`docs/report/05_physical.md`（物理环境、类型/约束/索引、暂存与容量）。
+- 报告第 7 章：`docs/report/07_etl.md`（导入流程、字段口径、幂等与限制）。
+- 报告第 8 章：`docs/report/08_performance.md`（4 组 EXPLAIN 前后对比与局限）。
+- PPT 第 5 页：`docs/report/ppt_slide_05.md`（22 张表/对象总账/数据规模）。
+- PPT 第 7 页：`docs/report/ppt_slide_07.md`（19 个 B-tree、4 组 EXPLAIN 摘要）。
+
+### 变更
+
+- C 的 `docs/report/06_views_triggers_procedures.md` 与 `ppt_slide_08.md` 已从“B4 待做/真实数据未入库”更新为 B4 真实数据结果；明确 B6 固定期望测试仍以合成夹具为准，未在真实数据上重跑。
+- README 当前阶段与 B 任务进度更新为 B3–B8 完成；`ai-log/B.md` 增加 B8 记录。
+
+### 待办
+
+- [ ] A 的第 1–4 章仍有“B 的 020 未合入/待 B4”等旧句，需 A 复核后同步。
+- [ ] 最终 Word 报告与 PPT 需把 B 的 Markdown 章节/页面合入并统一编号、图表、页数。
+- [ ] 两份 Word 分工方案仍写 B6 由 B 负责，需更新生成脚本并重新生成（B6 已由 C 接管、22 表口径）。
+- [ ] 是否补中等站点做更有说服力的性能实验。
+- [ ] C 的 B6 固定期望测试 `b6_objects_tests.sql` 未在真实数据上重跑；B4 已跑 security/RQ/web。
+
 ## 2026-12-31 — `main`（B5 索引性能与 B7 从零重建）
 
 包含提交：`1667a11`（B5/B7）。
