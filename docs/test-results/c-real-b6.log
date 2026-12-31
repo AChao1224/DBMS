@@ -28,17 +28,19 @@ DO
 ROLLBACK
 == B6 5/5 触发器与 fn_orphan_report ==
 BEGIN
-psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 其他问题的回答被 trg_accept_answer_check 拒绝
-psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 指向问题（而非回答）的 accepted_answer_id 被拒绝
-psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 非问题（回答）行不能设置 accepted_answer_id
+psql:tests/b6_objects_tests.sql:441: NOTICE:  PASS: 已采纳回答的 parent_id 变更被 trg_accept_answer_check 拒绝
+psql:tests/b6_objects_tests.sql:441: NOTICE:  PASS: 已采纳回答的 post_type_id 变更被 trg_accept_answer_check 拒绝
+psql:tests/b6_objects_tests.sql:441: NOTICE:  PASS: 其他问题的回答被 trg_accept_answer_check 拒绝
+psql:tests/b6_objects_tests.sql:441: NOTICE:  PASS: 指向问题（而非回答）的 accepted_answer_id 被拒绝
+psql:tests/b6_objects_tests.sql:441: NOTICE:  PASS: 非问题（回答）行不能设置 accepted_answer_id
 DO
 ROLLBACK
 BEGIN
-psql:tests/b6_objects_tests.sql:450: NOTICE:  PASS: trg_tag_stats_inc 在 post_tag 增删后按标签重算 tag_stats
+psql:tests/b6_objects_tests.sql:477: NOTICE:  PASS: trg_tag_stats_inc 在 post_tag 增删后按标签重算 tag_stats
 DO
 ROLLBACK
 BEGIN
-psql:tests/b6_objects_tests.sql:491: NOTICE:  SKIP: votes.post_id 已被真实 FK 约束，无法注入孤儿；fn_orphan_report 可运行
+psql:tests/b6_objects_tests.sql:518: NOTICE:  SKIP: votes.post_id 已被真实 FK 约束，无法注入孤儿；fn_orphan_report 可运行
 DO
 ROLLBACK
 == ALL B6 TESTS PASSED ==

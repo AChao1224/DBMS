@@ -88,8 +88,8 @@ TO analyst_ro, web_ro;
 
 -- ----------------------------------------------------------------------------
 -- 5) 脱敏视图
---    v_users_public：隐藏 AboutMe / Location / WebsiteURL / EmailHash /
---                    ProfileImageURL / LastAccessDate / AccountId
+--    v_users_public：隐藏 AboutMe / Location / WebsiteURL / LastAccessDate /
+--                    AccountId（真实 Users 无 EmailHash / ProfileImageURL / Age，D-016）
 --    v_audit_public：隐藏 audit_log.detail（可能包含变更细节）
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW v_users_public WITH (security_barrier = true) AS

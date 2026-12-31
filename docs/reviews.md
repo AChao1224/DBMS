@@ -64,7 +64,7 @@
   - B6 的 `sp_run_analysis`/`fn_orphan_report` 与 B 的 ETL/索引接口仍需 B 确认。
 - 结论：**B6 050 修改后通过；060/070 待 B 的 020 + PG16 正式复跑**。
 
-## 4 B 的 B2 / 020 / ETL（B2 已交付，其余待交付）
+## 4 B 的 B2 / 020 / ETL（评审当时的记录；后续已交付）
 
 - B2：`origin/main` 的 `docs/profiling/user_interaction.md` 已完成；A 已读并复核关键结论：
   - Users 3,874 行、12 个实际字段；无 `EmailHash`/`ProfileImageUrl`/`Age`；`AccountId` 3,874 个不同值、无空值/重复，可 UK；`Id=-1`/`AccountId=-1` 是 Community；`DisplayName` 52 个重复不能当唯一键。
@@ -79,7 +79,7 @@
   4. 020 的 `votes` 引用 A 的 `posts`；A 的 010 先建 `posts`，不会因顺序阻塞 B。
   5. ETL 映射：`comments.user_display_name` 要写；不写 `posts.favorite_count`（源不存在）；`posts.tags` 不落列；Tags 双格式拆分；`-1` 哨兵保留；PostHistory 缺失许可写 NULL。
   6. 索引：A 的建议见 `docs/design_notes.md` §6.2；`tags.tag_name` 的 UNIQUE 已由 010 建立，040 不重复。
-- 复核结论：**B2 已复核；B3/B4/B5/B7/B8 未评审（文件未交付）**。
+- 复核结论（当时）：**B2 已复核；B3/B4/B5/B7/B8 未评审（文件未交付）**。后续状态：B3/B4/B5/B7/B8 已合入并在真实数据/PG16 上自动验证通过；**B 的正式书面签收/对 requirements、ER 的逐条评审仍待 B 本人补**（A/C 不代签）。
 
 ## 5 C1 / C3 / C5 的 A 侧意见（非 A 主责）
 

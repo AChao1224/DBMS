@@ -27,6 +27,8 @@
 
 ## 2  运行命令
 
+> **运行账号要求**：ETL 全量重载会执行 `TRUNCATE ... CASCADE`，并在重跑前后 DROP/ADD `fk_votes_post`，因此需要核心表的 TRUNCATE 权限与表所有权（或超级用户）。`docs/security.md` 中的 `etl_writer` 角色只具备 DML 与刷新过程权限，不能单独完成全量重载；这一点是有意的最小权限划分，不是权限缺失 bug。
+
 ```powershell
 # 环境变量（本机 .env 中已有，密码不入库）
 # SEDB_DSN=postgresql://sedb:<password>@localhost:5432/sedb_b4_test

@@ -350,7 +350,7 @@ s = add_slide_base("安全与隐私：权限边界在数据库，不在应用里
 add_table(s, 0.55, 1.45, 7.5, 3.05, [
     ["角色", "读", "写 / 例程"],
     ["db_owner", "全部对象", "DDL / 运维；日常不用于查询"],
-    ["etl_writer", "导入所需表与 import_batch", "DML；刷新过程；不能读写 audit_log"],
+    ["etl_writer", "导入所需表与 import_batch", "DML；刷新过程；无 DDL；全量重载需所有者"],
     ["analyst_ro", "20 张非敏感基表 + 6 视图", "不能直读 users/audit_log；可执行刷新与 sp_run_analysis"],
     ["web_ro", "20 张非敏感基表 + 6 视图", "不能读 users/audit_log 基表；不能执行任何例程"],
     ["auditor", "audit_log、import_batch、v_import_qc 等", "只读 + fn_orphan_report"],
@@ -412,7 +412,7 @@ notes(s, "前端定位是课程要求的只读列表页。它没有硬编码表�
 s = add_slide_base("AI 贡献：把“生成”变成“可核验的迭代”", 11, "DeepSeek Harness · deepseek-flash · 逐条记录见 ai-log/")
 add_big_stat(s, 0.55, 1.45, 2.55, 1.3, "9", "A 的记录条目", color=NAVY)
 add_big_stat(s, 3.25, 1.45, 2.55, 1.3, "9", "B 的记录条目", color=ACCENT)
-add_big_stat(s, 5.95, 1.45, 2.55, 1.3, "10", "C 的记录条目", color=ORANGE)
+add_big_stat(s, 5.95, 1.45, 2.55, 1.3, "11", "C 的记录条目", color=ORANGE)
 card(s, 8.8, 1.45, 4.0, 1.3, "人工复核", ["AI 不是签字人：人工复核清单仍保留在 ai-log/；本页只报告已执行的自动验证与已落库的修正"], head_color=NAVY2, body_size=10.5, head_size=13)
 
 card(s, 0.55, 3.05, 12.25, 3.3, "真实数据暴露并修正的问题（比“AI 初稿”更有说服力的部分）", [
@@ -435,7 +435,7 @@ card(s, 0.55, 1.45, 3.95, 2.55, "A 建模与需求", [
 ], head_color=NAVY, body_size=10.5)
 card(s, 4.6, 1.45, 3.95, 2.55, "B 物理实现与性能", [
     "020 / 005 / 040 / ETL、B7 重建、报告 5/7/8 章、PPT 5/7 页",
-    "高光：真实导入 28,294 行、4 组 EXPLAIN；并在 PG16 复跑复跑 C 的 B6",
+    "高光：真实导入 28,294 行、4 组 EXPLAIN；并在 PG16 合成夹具复跑 C 的 B6",
 ], head_color=ACCENT, body_size=10.5)
 card(s, 8.65, 1.45, 4.15, 2.55, "C 数据治理与交付", [
     "030 / B6（050/060/070）/ 080 / RQ / 前端、真实数据复跑、报告 6/9–11 章、PPT 8–11 页、统稿",

@@ -31,7 +31,7 @@ SELECT
     q.comment_count,
     q.accepted_answer_id,
     q.owner_user_id,
-    u.display_name               AS owner_display_name,
+    COALESCE(u.display_name, q.owner_display_name) AS owner_display_name,
     q.creation_date,
     q.last_activity_date,
     a.score                      AS accepted_answer_score,
@@ -42,7 +42,7 @@ LEFT JOIN public.posts AS a ON a.id = q.accepted_answer_id
 WHERE q.post_type_id = 1;
 
 COMMENT ON VIEW public.v_question_detail IS
-    '问题详情视图（B6）：问题、提问者公开显示名与采纳答案摘要（不暴露用户敏感列）';
+    '问题详情视图（B6）：问题、提问者公开显示名与采纳答案摘要（不暴露用户敏感列）；优先当前 users.display_name，缺失时回退 posts.owner_display_name 历史快照';
 
 -- ----------------------------------------------------------------------------
 -- 2) v_tag_usage：标签 + 源计数 + 派生统计（RQ1）

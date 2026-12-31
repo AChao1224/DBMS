@@ -42,7 +42,7 @@
 | `StackExchange逆向工程与本地数据库设计报告.docx` | **最终报告**：`docs/report/01..11` 合稿 + 附录（由 `build_final_report.py` 生成） |
 | `StackExchange项目_答辩演示.pptx` | **最终 12 页答辩 PPT**（由 `make_final_ppt.py` 生成；每页含讲稿备注） |
 | [`docs/acceptance.md`](docs/acceptance.md) | C8 验收清单：逐项验收证据、负责人、状态与待确认事项 |
-| [`ai-log/summary.md`](ai-log/summary.md) | 三人 AI 贡献汇总（A 9 / B 9 / C 10 条）与人工复核清单 |
+| [`ai-log/summary.md`](ai-log/summary.md) | 三人 AI 贡献汇总（A 9 / B 9 / C 11 条）与人工复核清单 |
 | [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md) | 开工前评审意见：表数基线、脚本编号、web_ro 权限、对象总账、孤儿策略等待确认事项 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 更新日志：按分支 / 日期记录仓库的重要新增、变更、修复与待办 |
 | `generate_plan_docx.py` | 生成总体设计方案 Word |

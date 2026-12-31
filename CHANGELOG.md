@@ -4,6 +4,23 @@
 
 维护约定：每次提交 / 合并后在**顶部**新增对应分支 / 日期的条目，注明类型（新增 / 变更 / 修复 / 文档 / 数据）与提交短哈希；不要只写“update”。
 
+## 2026-12-31 — `c-finish`（代码复核：BR-02 触发器、视图快照与生成脚本修复）
+
+### 修复
+
+- **BR-02 触发器加固**：`trg_accept_answer_check` 原来只校验 `accepted_answer_id` 的赋值；回答随后改 `parent_id`/`post_type_id` 会使既有采纳关系静默失效（真实库实测可复现）。触发事件扩展为 `accepted_answer_id, parent_id, post_type_id`，并新增“已采纳回答移动/改类型被拒”的回归用例（`tests/b6_objects_tests.sql`）。
+- **被删用户显示名**：`v_question_detail.owner_display_name` 改为 `COALESCE(users.display_name, posts.owner_display_name)`；真实数据中 8 个 `owner_user_id IS NULL` 的问题恢复历史显示名快照（`sql/050_views_query.sql`）。
+- **前端 XSS 回归断言**：`tests/smoke_web.py` 不再用“存在固定夹具字符串才断言”的空条件；改为解析 `posts` 单元格，确认真实数据中的 HTML 已被转义。仍为 18 项 PASS。
+- **计划配图/Word 口径**：`make_figures.py` 的架构图由旧的“核心库 20 张 + 用户互动与审核域 10 张”改为“核心 15 张（10 + 5）+ 7 派生 = 22 基线；审核/公告 5 张可选”；`generate_plan_docx.py` 修正剩余“20 张表”措辞，重新生成配图与两份 Word 方案。
+- **权限口径说明**：`docs/security.md`、`docs/report/09`、`docs/etl.md` 明确 `etl_writer` 只具备 DML/刷新权限；全量 ETL 的 TRUNCATE 与 `fk_votes_post` DDL 需对象所有者/超级用户执行（最小权限设计，不扩权）。
+- **状态同步**：`docs/decisions.md` 的 D-010/D-018/D-019/D-022 与 `docs/reviews.md` 第 4 节补充实际状态；B 对 requirements/ER 的正式逐条签收仍待 B 本人补。
+- **证据刷新**：真实库 `sedb_c_real` 重应用 050/070/080 并重跑安全/B6/RQ/verify/web，日志已刷新；新增 `070` 回归用例在真实数据与夹具上通过；真实数据快照回退 8 条写入 `c-real-summary.log`。
+
+### 影响
+
+- B6 对象总账仍为 6 视图 + 4 过程 + 3 触发器 + 1 函数（未新增对象），但 `trg_accept_answer_check` 的触发事件与校验语义增强。
+- 无核心表数据变更；真实数据测试库仅应用 `CREATE OR REPLACE` 定义并重跑测试，测试事务均回滚。
+
 ## 2026-12-31 — `c-finish`（C 收尾：真实数据复跑、RQ2 修复、报告/PPT/Word 合稿）
 
 - 分支基于 `main` `6155d7b`，并并入 A 的 `a-sync`（`9228be4`，5 个文档同步提交）。

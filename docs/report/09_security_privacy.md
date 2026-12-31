@@ -38,7 +38,7 @@ B2 对真实 `Users.xml` 的剖析确认：该 dump 的 Users 只有 12 个字�
 | 角色 | 定位 | 核心权限 | 明确禁止 |
 |---|---|---|---|
 | `db_owner` | 建库/迁移/运维 | schema `public` 的 USAGE+CREATE；现有表/序列/函数的全部权限 | 不作为前端或分析日常账号 |
-| `etl_writer` | 导入与刷新 | 核心/暂存表所需 DML；`import_batch` 读写；刷新过程与 `fn_orphan_report` EXECUTE | 无 DDL；不能读写 `audit_log`；不能调用 `sp_run_analysis` |
+| `etl_writer` | 增量导入与刷新 | 15 张核心表与暂存表所需 DML；`import_batch` 读写；刷新过程与 `fn_orphan_report` EXECUTE | 无 DDL，不能 TRUNCATE 核心表或 ALTER 约束；**全量重载 ETL 需由对象所有者/超级用户执行**；不能读写 `audit_log`；不能调用 `sp_run_analysis` |
 | `analyst_ro` | 研究分析 | 20 张非敏感基表与 6 个视图 SELECT；3 个刷新过程与 `sp_run_analysis` EXECUTE | 不能直接读 `users`/`audit_log` 基表、`v_audit_public`；不能直接写任何表 |
 | `web_ro` | 前端展示 | 20 张非敏感基表 + 6 个视图 SELECT | 不能读 `users`/`audit_log` 基表；不能写；不能 EXECUTE 任何刷新/分析/质检例程 |
 | `auditor` | 审计与质检 | `audit_log`、`import_batch`、`v_import_qc`、`v_users_public`、`v_audit_public` SELECT；`fn_orphan_report` EXECUTE | 不能读业务表；不能写 |

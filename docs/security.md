@@ -38,7 +38,7 @@
 | 角色 | 定位 | 核心权限（最小必要） | 明确禁止 |
 |---|---|---|---|
 | `db_owner` | 建库 / 迁移 / 运维 | schema `public` 的 USAGE + CREATE；现有表 / 序列 / 函数的 ALL PRIVILEGES | 不作为前端或分析的日常连接账号 |
-| `etl_writer` | 导入与刷新 | 核心表 14 张 `SELECT/INSERT/UPDATE/DELETE`；`stg_*` 表 `SELECT/INSERT/UPDATE/DELETE/TRUNCATE`；`import_batch` 的 `SELECT/INSERT/UPDATE`；序列 USAGE；刷新过程 EXECUTE | 无 DDL；不能读 / 写 `audit_log`；不能读派生统计表（导入后由过程刷新）；不能调用 `sp_run_analysis` |
+| `etl_writer` | 增量导入与刷新 | 15 张核心表（内容 10 + 用户互动 5，含 `users`）的 `SELECT/INSERT/UPDATE/DELETE`；`stg_*` 表 `SELECT/INSERT/UPDATE/DELETE/TRUNCATE`；`import_batch` 的 `SELECT/INSERT/UPDATE`；序列 USAGE；刷新过程 EXECUTE | 无 DDL；**不能 TRUNCATE 核心表或 ALTER 约束**，因此全量重载 ETL 需由对象所有者/超级用户执行（默认 `sedb`）；不能读 / 写 `audit_log`；不能读派生统计表（导入后由过程刷新）；不能调用 `sp_run_analysis` |
 | `analyst_ro` | 研究分析 | 20 张非敏感基表 `SELECT`；`v_users_public` 与 C 的 4 个查询视图（050）`SELECT`；派生统计 / 任务 / 结果表 `SELECT`；3 个刷新过程与 `sp_run_analysis` EXECUTE | 不能读 `users` 基表、`audit_log` 基表、`v_audit_public`；不能直接写任何表（含 `analysis_job` / `analysis_result`）；不能 EXECUTE `web_ro` 不可调用的例程 |
 | `web_ro` | 前端只读展示 | 20 张非敏感基表 `SELECT`；`v_users_public`、`v_audit_public` 与 C 的 4 个查询视图（050）`SELECT` | 不能读 `users` / `audit_log` 基表；不能写任何对象；不能 EXECUTE 任何刷新 / 分析 / 质检例程 |
 | `auditor` | 审计与质检 | `audit_log`、`import_batch`、`v_import_qc` 的 `SELECT`；`v_users_public`、`v_audit_public` 只读；可 EXECUTE `fn_orphan_report` | 不能读业务表 / 不能写 |
@@ -142,7 +142,7 @@ FROM audit_log AS a;
 
 1. C 已在 060 以 `SECURITY DEFINER` 实现 `sp_refresh_tag_stats`、`sp_refresh_tag_cooccurrence`、`sp_refresh_user_activity`、`sp_run_analysis`、`fn_orphan_report`（函数 / 过程所有者 = 对象所有者 / 运维账号）。**原因**：080 只授予 `etl_writer` / `analyst_ro` 这些例程的 `EXECUTE`，没有授予派生表 / `analysis_job` / `analysis_result` 的 INSERT/UPDATE 权限；若例程是 SECURITY INVOKER，调用会因权限不足失败。`060` 与 `080` 都已对所需的 5 个例程收回 `PUBLIC` 的默认 EXECUTE，再按角色授权；
 2. `sp_run_analysis` 写 `analysis_job.requested_by` 用 `session_user`（不是 `current_user`），否则审计 / 任务归属会记到过程所有者（已实现）；
-3. C 的 4 个查询视图（050）不包含 `users` 的敏感列（已实现并测试）；`v_user_activity` 只取公开字段，`v_question_detail` 只取 `users.display_name`；`v_import_qc` 不包含 `note` / `source_file`；
+3. C 的 4 个查询视图（050）不包含 `users` 的敏感列（已实现并测试）；`v_user_activity` 只取公开字段，`v_question_detail` 的 `owner_display_name` 优先取 `users.display_name`，被删用户时回退 `posts.owner_display_name` 公开快照；`v_import_qc` 不包含 `note` / `source_file`；
 4. B 的 ETL 必须：流式解析、禁 DTD / 外部实体、参数化 SQL / COPY、凭据用环境变量、导入脚本不打印连接串；`stg_*` 前缀与 `080` 动态授权约定一致；
 5. B 的 `users` 列若增删（例如换用官方 Archive.org 包后出现 `email_hash` / `profile_image_url` / `age`），需同步 080 的审计 `UPDATE OF` 列表、`v_users_public` 列、`tests/security_tests.sql` 的敏感列清单；当前真实数据没有这些列（D-016）；
 6. `fn_orphan_report` 已由 C 在 060 实现（17 项隐含外键检查），080 将其 EXECUTE 授予 `etl_writer` / `analyst_ro` / `auditor`；

@@ -21,21 +21,22 @@
 | 5 | ETL 可复现与幂等 | `etl/import_dump.py`、`docs/etl.md`、`docs/rebuild_log.md`；C 真实导入 28,294 行 / post_tag 1,596 / rejected 0（`c-real-etl.log`）；B 重建 `sedb_rebuild_test` | B（C 复核） | **通过**（小站点样本） |
 | 6 | 数据质量与特殊处理 | `docs/profiling/`、`docs/decisions.md` D-014/D-016～D-018；`votes.post_id` 242 孤儿保留 + NOT VALID FK；`fn_orphan_report` 报告（`c-real-summary.log`） | B/C | **通过**（D-018 最终处置待确认） |
 | 7 | 索引与性能 | `sql/040_indexes.sql`、`docs/performance.md`、`docs/report/08_performance.md`；19 个 B-tree、4 组 EXPLAIN；总数 53（含 PK/UK/030/B 索引） | B（C 复核） | **通过**（1.86k 帖子样本；换中等站点待定） |
-| 8 | 视图、过程、触发器 | `sql/050/060/070`、`tests/b6_objects_tests.sql`；对象总账 6 视图 + 4 过程 + 3 触发器 + 1 函数；真实数据 5 节 PASS（`c-real-b6.log`）；B 的 PG16 合成夹具 5 节 PASS | C（B6 接管）；B 复核 | **通过**（孤儿注入 SKIP，已在日志说明） |
+| 8 | 视图、过程、触发器 | `sql/050/060/070`、`tests/b6_objects_tests.sql`；对象总账 6 视图 + 4 过程 + 3 触发器 + 1 函数；真实数据 5 节 PASS（`c-real-b6.log`）；B 的 PG16 合成夹具 5 节 PASS；收尾回归含“已采纳回答改 parent/type 被拒”，`v_question_detail` 被删用户显示名回退快照 8 条 | C（B6 接管）；B 复核 | **通过**（孤儿注入 SKIP，已在日志说明） |
 | 9 | 派生层与刷新幂等 | `sql/030`、`060`；`docs/derived_design.md`；真实刷新：tag_stats 206、tag_cooccurrence 1,273、user_activity_summary 3,874；B6 测试重算一致 | C | **通过** |
 | 10 | 三个研究问题结果 | `analysis/RQ1..3.sql`、`docs/analysis_results.md`、`docs/test-results/c-real-rq.log`；真实数据结果；RQ2 NULL 分组修复（D-029） | C（D-006 分工待确认） | **通过**（2 个环境执行成功） |
 | 11 | 安全与隐私 | `sql/080_security.sql`、`docs/security.md`、`tests/security_tests.sql`；5 节 PASS（C 真实数据 `c-real-security.log`、B PG16 `b-b4-integration.md`）；5 个 NOLOGIN 角色；2 个脱敏视图；审计不记值 | C | **通过** |
-| 12 | 前端 list 各表 | `web/`、`tests/smoke_web.py`、`docs/frontend.md`；真实数据 18 项 PASS（`c-real-web-smoke.txt`）；26 个对象；`users`/`audit_log` 基表 404；真实截图 `docs/screenshots/real_*.png` | C（B 复核） | **通过** |
+| 12 | 前端 list 各表 | `web/`、`tests/smoke_web.py`、`docs/frontend.md`；真实数据 18 项 PASS（`c-real-web-smoke.txt`；HTML 转义断言已改为基于真实数据单元格）；26 个对象；`users`/`audit_log` 基表 404；真实截图 `docs/screenshots/real_*.png` | C（B 复核） | **通过** |
 | 13 | 设计文档（最终 Word） | `docs/report/01..11.md`、最终 `StackExchange逆向工程与本地数据库设计报告.docx`；由 `build_final_report.py` 合稿 | 各章作者，C 统稿 | **通过**（Word；PDF 非必需，未生成） |
 | 14 | 汇报 PPT | 最终 `StackExchange项目_答辩演示.pptx`（12 页）；源稿 `docs/report/ppt_slide_*.md`、`A_ppt_pages_2-4-6.md`；C 用 PowerPoint 渲染检查 | A/B/C，C 统稿 | **通过** |
-| 15 | AI 贡献声明 | `ai-log/A.md`（9 条）、`B.md`（9 条）、`C.md`（10 条）、`ai-log/summary.md`；报告第 11 章 | 各成员，C 汇总 | **通过**（人工签字待补） |
+| 15 | AI 贡献声明 | `ai-log/A.md`（9 条）、`B.md`（9 条）、`C.md`（11 条）、`ai-log/summary.md`；报告第 11 章 | 各成员，C 汇总 | **通过**（人工签字待补） |
 | 16 | 分工方案更新 | `generate_plan_docx.py` / `make_task_plan_docx.py` 更新 B6 归 C、22/27 口径；两份 `.docx` 已重新生成 | C | **通过** |
 | 17 | 决策与变更记录 | `docs/decisions.md`（D-001～D-029，含 D-029 新记录）；`CHANGELOG.md` | A 维护，C 增补 | **通过**（D-006/D-015/D-018 等待确认） |
 | 18 | README 与重建说明 | `README.md`；建库顺序 `005→010→020→015→030→040→050→060→070→080`；导入后刷新与 NOT VALID FK 说明 | C（B 技术段） | **通过** |
 | 19 | 从零重建（G4） | B 的 `sedb_rebuild_test` 通过（`docs/rebuild_log.md`）；C 的 `sedb_c_real` 建库+导入通过（`c-real-schema.log` 等） | B（C 复核） | **部分**：主库 `sedb` 最终导入待 B/小组确认 |
 | 20 | PG16 真实库上 B6 | B 的 PG16 真实库通过 security/RQ/web；B6 在 PG16 合成夹具通过；C 的 B6 真实数据在 PG14.25 通过 | B/C | **部分**：PG16 真实库 B6 再跑一次待做 |
 | 21 | AI/组员人工复核签字 | `ai-log/A.md`、`B.md`、`C.md` 末尾清单；报告人工审核 | A/B/C | **待填**（AI 不代替签字） |
-| 22 | 报告/PPT 中 A/B 章节最终确认 | A 的 1–4 章由 a-sync 更新；B 的 5/7/8 章和 C 的 6/9–11 章已合稿 | A/B/C | **待确认** |
+| 22 | 报告/PPT 中 A/B 章节最终确认 | A 的 1–4 章由 a-sync 更新；B 的 5/7/8 章和 C 的 6/9–11 章已合稿 | A/B/C | **待确认**（B 的逐条正式签收仍待补） |
+| 23 | 收尾代码复核 | BR-02 触发器可绕过 → 已加固并加回归；`v_question_detail` 显示名快照回退；前端转义断言加固；生成脚本 20/10 → 15 核心表与 22/5 口径修正；`etl_writer` 不能执行全量 ETL 的权限口径已补文档 | C（自动验证） | **通过**（真实库 + 夹具复跑；B 的正式签字待补） |
 
 ## 3  关键命令（可复跑）
 

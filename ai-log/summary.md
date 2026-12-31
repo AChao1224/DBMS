@@ -3,7 +3,7 @@
 - 汇总人：C（任务 C6/C7，交付整合）
 - 日期：2026-12-31
 - 工具 / 模型：DeepSeek Harness 编程代理，模型 `deepseek-flash`
-- 原始台账：`ai-log/A.md`（A，9 条）、`ai-log/B.md`（B，9 条）、`ai-log/C.md`（C，10 条）
+- 原始台账：`ai-log/A.md`（A，9 条）、`ai-log/B.md`（B，9 条）、`ai-log/C.md`（C，11 条）
 - 状态：**汇总完成**；AI 不是最终签字人，逐条人工复核清单仍保留在各分册中
 
 ## 1  记录口径
@@ -18,7 +18,7 @@
 |---|---:|---|---|---|
 | A（建模与需求） | 9 | 任务书解读、A2 内容域剖析、需求/ER/数据字典、010/015、评审 C 的 030/080/B6、A9 交接 | `docs/requirements.md`、`docs/profiling/content.md`、`docs/er_model.*`、`docs/data_dictionary*.md`、`sql/010`、`sql/015`、`docs/reviews.md`、`docs/decisions.md` D-022–D-028、报告 1–4 章 | A 的输出作为初稿/部分采纳；A 在真实数据上完成内容域剖析、PG16 空库建表与 12 个约束负例；A 对 C 的 080/B6 接口复核发现 `favorite_count` 与用户列冲突；B/C 复核意见保留 |
 | B（物理实现与性能） | 9 | T6 环境与数据获取、B2 剖析、B3/B4/B5/B7/B8、合并 A/C 分支、对 C 的 B6 做 PG16 合成夹具复跑 | `sql/005`、`020`、`040`、`run_all.sql`、`etl/import_dump.py`、`docs/profiling/user_interaction.md`、`docs/etl.md`、`docs/performance.md`、`docs/rebuild_log.md`、报告 5/7/8 章、PPT 5/7 页 | 真实导入 28,294 行（0 拒收，post_tag 1,596）、幂等重跑、4 组 EXPLAIN、`sedb_rebuild_test` 从零重建、PG16 真实数据 security/RQ/web 通过；B6 合成夹具 5 节通过；B2 结论进入 D-016–D-018 |
-| C（数据治理与交付） | 10 | C1 剖析、C2 派生层、C3 分析、C4 安全、C5 前端、B6 接管、真实数据全链路复跑、C6/C7/C8 收尾、Word/PPT 合稿与 Word 分工方案更新 | `sql/030`、`050`、`060`、`070`、`080`、`analysis/RQ*.sql`、`web/`、`tests/security_tests.sql`、`tests/b6_objects_tests.sql`、报告 6 章与 9–11 章、PPT 8–11 页、最终 Word/PPT、`docs/acceptance.md`、`ai-log/summary.md` | 合成夹具与真实 bioacoustics（独立库 `sedb_c_real`，PG14.25）上安全 5 节、B6 5 节（真实数据孤儿注入 SKIP）、RQ1–RQ3、web 18 项通过；真实结果已回填 `docs/analysis_results.md`；修复 RQ2 NULL 分组（D-029）；完成真实页面截图 |
+| C（数据治理与交付） | 11 | C1 剖析、C2 派生层、C3 分析、C4 安全、C5 前端、B6 接管、真实数据全链路复跑、C6/C7/C8 收尾、Word/PPT 合稿与 Word 分工方案更新、代码复核与缺陷修复 | `sql/030`、`050`、`060`、`070`、`080`、`analysis/RQ*.sql`、`web/`、`tests/security_tests.sql`、`tests/b6_objects_tests.sql`、报告 6 章与 9–11 章、PPT 8–11 页、最终 Word/PPT、`docs/acceptance.md`、`ai-log/summary.md` | 合成夹具与真实 bioacoustics（独立库 `sedb_c_real`，PG14.25）上安全 5 节、B6 5 节（真实数据孤儿注入 SKIP）、RQ1–RQ3、web 18 项通过；真实结果已回填 `docs/analysis_results.md`；修复 RQ2 NULL 分组（D-029）；完成真实页面截图 |
 
 ## 3  AI 输出被否决或修正的典型例子
 
@@ -43,6 +43,7 @@
 - 真实数据（C，WSL PG14.25 独立库 `sedb_c_real`）：A/B/C 正式建库脚本、B4 ETL 导入 28,294 行、security 5 节、B6 5 节、RQ1–RQ3、前端 18 项、`verify_counts/constraints`；
 - 真实数据（B，Windows PG16.10 `sedb_b4_test` / `sedb_rebuild_test`）：建库、导入、security、RQ、web、从零重建；B6 在 PG16 合成夹具 `sedb_c_test` 通过；
 - 文档与展示：最终 Word 报告 43 页、12 页 PPT 经 PowerPoint 渲染检查、两份 Word 分工方案由脚本重新生成。
+- 收尾代码复核：真实库与合成夹具重跑 security/B6/verify/RQ/web；BR-02 触发器加固后新增“已采纳回答改 parent/type 被拒”回归通过；`v_question_detail` 回退快照后 8 个被删用户显示名恢复；前端 HTML 转义断言改为基于真实单元格。
 
 ### 仍需人工确认
 

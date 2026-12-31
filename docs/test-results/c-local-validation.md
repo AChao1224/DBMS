@@ -5,6 +5,7 @@
 - 范围：C2–C5（DDL、分析 SQL、安全、前端）与 **B6（050 视图 / 060 过程 / 070 触发器）** 的本地联调；C1 真实 dump 剖析
 - 性质：C2–C5、B6 的验证数据是**合成夹具**，不是真实 dump 入库后的结果；C1 使用真实站点 bioacoustics（2026-03-31 社区镜像）
 - **后续状态（c-finish）**：真实数据的全链路复跑已完成（`sedb_c_real`，PG14.25；正式 A/B/C 脚本 + B4 ETL），含 security 5 节、B6 5 节、RQ、web 18 项；本文保留为合成夹具的边界/权限记录。真实数据结果见 `docs/test-results/c-real-data-validation.md`
+- **收尾代码复核（c-finish）**：`070` 触发器加固（已采纳回答改 parent/type 被拒）与新增回归用例已在合成夹具（本日志，已刷新）和真实数据通过；`050` 显示名回退、`tests/smoke_web.py` 转义断言加固见 `c-real-data-validation.md`。测试库名为 `sedb_code_check`（本次重跑）
 
 ## 1  环境
 

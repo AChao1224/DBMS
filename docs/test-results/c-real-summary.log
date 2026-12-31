@@ -24,6 +24,11 @@ SET
     583
 (1 row)
 
+ question_owner_snapshot_fallback 
+----------------------------------
+                                8
+(1 row)
+
   status   | rows_read | rows_loaded | rows_rejected 
 -----------+-----------+-------------+---------------
  succeeded |     28294 |       28294 |             0

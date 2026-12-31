@@ -262,7 +262,7 @@ pending/running → cancelled（人工取消，写 finished_at）
 | `sp_refresh_tag_stats()`、`sp_refresh_tag_cooccurrence()`、`sp_refresh_user_activity()`、`sp_run_analysis(...)` | C 的 `060_procedures.sql`（B6 接管） | `080` 按名字/签名动态授权 EXECUTE；`analysis` 前需执行刷新 | 若实现变化：同步改 080 的必需例程列表与 `docs/report/06_*` |
 | 4 个查询视图 `v_question_detail`、`v_tag_usage`、`v_user_activity`、`v_import_qc` | C 的 `050_views_query.sql`（B6 接管） | `080` 显式授权给 analyst/web；前端动态展示 | 视图名变化需同步 080 与前端文档；视图不得含 users 敏感列 |
 | `fn_orphan_report` | C 的 `060_procedures.sql`（B6 接管） | 080 存在时授权；测试/报告可引用 | 若最终不实现，需在对象总账/doc 删除（评审建议）；当前已实现 17 项检查 |
-| `stg_*` 表 | B 的 `005_staging.sql`（待做） | 080 动态授权给 `etl_writer` | 前缀必须为 `stg_`；否则 ETL 无写权限（改 080） |
+| `stg_*` 表 | B 的 `005_staging.sql`（已实现并合入） | 080 动态授权给 `etl_writer` | 前缀必须为 `stg_`；否则 ETL 无写权限（改 080）；全量重载的 TRUNCATE/ALTER 仍需对象所有者执行 |
 | `import_batch` | 本文件 2.6 / 030 | B 的 ETL 写入：字段、状态、行数口径 | 若 B 的 ETL 已有不同结构，请先改 030 与本文件，再改 ETL（不要只改一侧） |
 
 **测试夹具**：`tests/fixtures/c_base_stub.sql` 只用于 C/B6 分支本地联调（带合成样例数据，非 A/B 交付物）；原 `c_b_objects_stub.sql` 已被正式 `050/060/070` 取代并删除。换用 A/B 正式脚本后必须重跑安全测试、B6 对象测试与前端冒烟。

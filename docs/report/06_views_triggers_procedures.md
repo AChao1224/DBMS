@@ -25,7 +25,7 @@
 
 | 视图 | 用途 | 关键列（摘要） | 只读授权 |
 |---|---|---|---|
-| `v_question_detail` | 问题 + 提问者公开显示名 + 采纳答案摘要 | `question_id, title, score, view_count, answer_count, comment_count, accepted_answer_id, owner_user_id, owner_display_name, creation_date, last_activity_date, accepted_answer_score, accepted_answer_creation_date` | analyst_ro、web_ro |
+| `v_question_detail` | 问题 + 提问者公开显示名 + 采纳答案摘要；显示名优先取当前 `users.display_name`，缺失（被删用户）时回退 `posts.owner_display_name` 历史快照 | `question_id, title, score, view_count, answer_count, comment_count, accepted_answer_id, owner_user_id, owner_display_name, creation_date, last_activity_date, accepted_answer_score, accepted_answer_creation_date` | analyst_ro、web_ro |
 | `v_tag_usage` | 标签源计数 + 派生统计（RQ1） | `tag_id, tag_name, source_count, post_count, question_count, answer_count, score_sum, avg_score, last_post_date, updated_at` | analyst_ro、web_ro |
 | `v_user_activity` | 公开用户字段 + 活跃汇总（RQ3） | `user_id, display_name, reputation, member_since, question_count, answer_count, comment_count, vote_given_count, badge_count, last_post_date, updated_at` | analyst_ro、web_ro |
 | `v_import_qc` | 导入批次质检 | `batch_id, batch_name, site, dump_release, status, rows_read, rows_loaded, rows_rejected, rejected_pct, started_at, finished_at` | analyst_ro、web_ro、auditor |
@@ -34,7 +34,7 @@
 
 安全与口径说明：
 
-- `v_question_detail` 只取 `users.display_name`；`v_user_activity` 不取 `about_me`、`location`、`website_url`、`last_access_date`、`account_id`；`v_import_qc` 不包含 `note`、`source_file`（可能含路径 / 错误细节，完整内容留给 `auditor` 读基表）；
+- `v_question_detail` 优先取 `users.display_name`，被删用户时回退 `posts.owner_display_name` 快照（两者均为公开字段）；`v_user_activity` 不取 `about_me`、`location`、`website_url`、`last_access_date`、`account_id`；`v_import_qc` 不包含 `note`、`source_file`（可能含路径 / 错误细节，完整内容留给 `auditor` 读基表）；
 - 视图按“视图所有者权限”访问基表，`web_ro` / `analyst_ro` 没有 `users`、`audit_log` 基表 SELECT 权限（`tests/security_tests.sql` 验证）；
 - 视图定义依赖 A 的 `posts` 列名与 B2 的 users 实际字段；A 的 010 正式落地后需核对（尤其 `comment_count`、`accepted_answer_id` 等）。A 的 010 按真实 XML 不建 `posts.favorite_count`，本视图不选该列。
 
@@ -67,7 +67,7 @@
 
 | 触发器 | 时机 | 行为 | 依赖 / 说明 |
 |---|---|---|---|
-| `trg_accept_answer_check` | `BEFORE INSERT OR UPDATE OF accepted_answer_id ON posts` | 仅问题可设 `accepted_answer_id`；目标必须满足 `post_type_id = 2 AND parent_id = NEW.id`（即同一问题的回答）；违规抛 `check_violation`（23514） | 普通外键无法表达跨行“同题”约束（BR-02）；**ETL 注意**：批量导入时需先置空、回答入库后再 UPDATE，或在导入阶段禁用触发器、导入后校验 |
+| `trg_accept_answer_check` | `BEFORE INSERT OR UPDATE OF accepted_answer_id, parent_id, post_type_id ON posts` | 仅问题可设 `accepted_answer_id`；目标必须满足 `post_type_id = 2 AND parent_id = NEW.id`（即同一问题的回答）；并阻止把已被采纳的回答移动到别的问题或改为非回答类型（否则原问题会保留失效的采纳引用）；违规抛 `check_violation`（23514） | 普通外键无法表达跨行“同题”约束（BR-02）；**ETL 注意**：批量导入时需先置空、回答入库后再 UPDATE，或在导入阶段禁用触发器、导入后校验；回归测试覆盖“已采纳回答改 parent/type 被拒” |
 | `trg_tag_stats_inc` | `AFTER INSERT OR UPDATE OR DELETE ON post_tag` | 对受影响 tag（UPDATE 改 tag_id 时两边）按标签重算 `tag_stats`；支持 `SET sedb.skip_tag_stats_trigger = 'on'` 跳过增量维护 | 批量导入时建议跳过并在导入后调用 `sp_refresh_tag_stats()`；不逐行加减 `avg_score` |
 | `trg_users_audit` | `AFTER UPDATE OF about_me, location, website_url, last_access_date ON users`（在 080） | 仅当敏感列值发生变化时写 `audit_log`：`actor=session_user`、`action=UPDATE_SENSITIVE`、`detail={"changed_columns":[...]}`；不记录值 | 真实 Users 无 `email_hash/profile_image_url`（D-016）；非敏感更新不写 |
 
@@ -76,7 +76,7 @@
 ## 6.5  性能与安全影响分析
 
 1. **批量导入 vs 增量维护**：`trg_tag_stats_inc` 每行改动都会按 tag 做一次聚合重算，对全量导入会显著拖慢；因此提供会话级开关 `sedb.skip_tag_stats_trigger`，ETL 在装载阶段设置、装载完成后调用 `sp_refresh_tag_stats()` 统一刷新（B4 ETL 已使用该开关并在末尾统一刷新；当前小站点导入总耗时约 1.4–2.4s，未单独分解刷新耗时）；
-2. **`trg_accept_answer_check` 的导入顺序约束**：触发器是 `BEFORE` 行级检查，跨行引用要求目标回答已存在；这是为 ETL 明确的操作顺序（先回答后采纳 / 先空后更新 / 禁用后校验），避免“看似导入成功、实则引用错误”；
+2. **`trg_accept_answer_check` 的导入顺序约束**：触发器是 `BEFORE` 行级检查，跨行引用要求目标回答已存在；这是为 ETL 明确的操作顺序（先回答后采纳 / 先空后更新 / 禁用后校验），避免“看似导入成功、实则引用错误”；同时，更新回答的 `parent_id`/`post_type_id` 时若会破坏既有采纳关系也会被拒绝；
 3. **生成列**：`avg_score` 由 `score_sum / post_count` 计算，过程与触发器只维护 `score_sum`、`post_count`，减少不一致风险（D-013）；测试验证生成列与公式一致；
 4. **可审计**：分析/刷新过程 `SECURITY DEFINER`，`080` 仅向 `etl_writer` / `analyst_ro` 授 EXECUTE；`web_ro` 无法调用任何例程；`PUBLIC` 的默认 EXECUTE 已被收回并测试；`sp_run_analysis.requested_by` 记录 `session_user`；
 5. **视图安全**：4 个查询视图不暴露 `users` 敏感列；`v_import_qc` 隐藏 `note`/`source_file`；`web_ro` 仅通过视图或非敏感基表读取（D-003）；
