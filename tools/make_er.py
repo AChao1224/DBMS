@@ -36,11 +36,11 @@ TABLES: dict[str, dict[str, Any]] = {
     "post_history": {"kind": "content", "fields": ["PK id : bigint", "FK post_id : bigint", "FK post_history_type_id : smallint", "revision_guid : uuid", "FK user_id : bigint NULL", "user_display_name : varchar(150) NULL", "comment : text NULL", "text : text NULL", "FK content_license : varchar(64) NULL"], "pos": (3, 1), "title": "post_history"},
     "comments": {"kind": "content", "fields": ["PK id : bigint", "FK post_id : bigint", "FK user_id : bigint NULL", "score : integer", "creation_date : timestamptz", "user_display_name : varchar(150) NULL", "FK content_license : varchar(64) NULL"], "pos": (4, 1), "title": "comments"},
     # B user interaction domain
-    "users": {"kind": "user", "fields": ["PK id : bigint", "account_id : bigint NULL", "display_name : varchar(150)", "reputation : integer", "creation_date : timestamptz", "row id=-1 : sentinel"], "pos": (0, 2), "title": "users"},
-    "badges": {"kind": "user", "fields": ["PK id : bigint", "FK user_id : bigint", "name : varchar(50)", "date : timestamptz"], "pos": (1, 2), "title": "badges"},
+    "users": {"kind": "user", "fields": ["PK id : bigint", "UK account_id : bigint NOT NULL", "display_name : varchar(150)", "reputation : integer", "creation_date : timestamptz", "row id=-1 : sentinel"], "pos": (0, 2), "title": "users"},
+    "badges": {"kind": "user", "fields": ["PK id : bigint", "FK user_id : bigint", "name : text", "date : timestamptz", "class : smallint", "tag_based : boolean"], "pos": (1, 2), "title": "badges"},
     "votes": {"kind": "user", "fields": ["PK id : bigint", "FK post_id : bigint", "FK user_id : bigint NULL", "FK vote_type_id : smallint", "bounty_amount : integer NULL"], "pos": (2, 2), "title": "votes"},
-    "vote_types": {"kind": "lookup", "fields": ["PK id : smallint", "name : text (UK)"], "pos": (3, 2), "title": "vote_types"},
-    "close_reason_types": {"kind": "lookup", "fields": ["PK id : smallint", "name : text (UK)", "note : dictionary only"], "pos": (4, 2), "title": "close_reason_types"},
+    "vote_types": {"kind": "lookup", "fields": ["PK id : smallint", "name : text"], "pos": (3, 2), "title": "vote_types"},
+    "close_reason_types": {"kind": "lookup", "fields": ["PK id : smallint", "name : text", "note : dictionary only"], "pos": (4, 2), "title": "close_reason_types"},
     # C derived/governance domain
     "import_batch": {"kind": "derived", "fields": ["PK id : bigint", "batch_name : text", "status : text", "rows_loaded : bigint", "source_sha256 : text NULL"], "pos": (0, 3), "title": "import_batch"},
     "audit_log": {"kind": "derived", "fields": ["PK id : bigint", "occurred_at : timestamptz", "actor : text", "action : text", "object_type : text"], "pos": (1, 3), "title": "audit_log"},
@@ -160,7 +160,7 @@ def build() -> str:
         % html.escape(title, quote=True)
     )
     legend = (
-        "图例：蓝色 = A 内容域（10）；米色 = B 用户互动域（5，020 待合入）；绿色 = C 派生/治理域（7）；"
+        "图例：蓝色 = A 内容域（10）；米色 = B 用户互动域（5，B3 已合入 main）；绿色 = C 派生/治理域（7）；"
         "灰色虚线 = 可选审核/公告（5）。自引用：posts.parent_id / posts.accepted_answer_id；"
         "双角色外键：posts.owner_user_id 与 last_editor_user_id、post_links.post_id 与 related_post_id。"
     )
