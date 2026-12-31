@@ -1,0 +1,141 @@
+== 1/6 基表占位 + 合成样例（含 B 侧对象占位） ==
+psql:tests/fixtures/c_base_stub.sql:9: NOTICE:  drop cascades to 36 other objects
+DETAIL:  drop cascades to table content_license
+drop cascades to table post_types
+drop cascades to table link_types
+drop cascades to table history_types
+drop cascades to table vote_types
+drop cascades to table close_reason_types
+drop cascades to table tags
+drop cascades to table posts
+drop cascades to table comments
+drop cascades to table post_history
+drop cascades to table post_links
+drop cascades to table post_tag
+drop cascades to table users
+drop cascades to table badges
+drop cascades to table votes
+drop cascades to table stg_posts
+drop cascades to table stg_error
+drop cascades to table tag_stats
+drop cascades to table tag_cooccurrence
+drop cascades to table user_activity_summary
+drop cascades to table analysis_job
+drop cascades to table analysis_result
+drop cascades to table import_batch
+drop cascades to table audit_log
+drop cascades to view v_question_detail
+drop cascades to view v_tag_usage
+drop cascades to view v_user_activity
+drop cascades to view v_import_qc
+drop cascades to function sp_refresh_tag_stats()
+drop cascades to function sp_refresh_tag_cooccurrence()
+drop cascades to function sp_refresh_user_activity()
+drop cascades to function sp_run_analysis(text,text,jsonb)
+drop cascades to function fn_orphan_report()
+drop cascades to view v_users_public
+drop cascades to view v_audit_public
+drop cascades to function users_audit_fn()
+== 2/6 C 派生与治理层 DDL（030） ==
+== 3/6 B 的视图/过程占位（仅本地联调） ==
+== 4/6 C 安全脚本（080） ==
+psql:sql/080_security.sql:167: NOTICE:  trigger "trg_users_audit" for relation "users" does not exist, skipping
+== 5/6 刷新派生层 ==
+== 6/6 安全测试 + RQ1–RQ3（analyst_ro 身份） ==
+== 1/5 静态权限矩阵检查 ==
+psql:tests/security_tests.sql:111: NOTICE:  PASS: 静态权限矩阵（web_ro / analyst_ro / etl_writer / auditor）
+== 2/5 脱敏视图列检查 ==
+psql:tests/security_tests.sql:138: NOTICE:  PASS: v_users_public / v_audit_public 不暴露敏感列
+== 3/5 web_ro 实际访问测试（拒绝 users / audit_log，允许 posts / v_users_public） ==
+psql:tests/security_tests.sql:165: NOTICE:  PASS: web_ro 读取 users 被拒绝
+psql:tests/security_tests.sql:165: NOTICE:  PASS: web_ro 读取 audit_log 被拒绝
+psql:tests/security_tests.sql:165: NOTICE:  PASS: web_ro 可读 posts / v_users_public / v_question_detail
+== 4/5 etl_writer 敏感更新 + 审计触发器（事务内验证，随后回滚） ==
+psql:tests/security_tests.sql:187: NOTICE:  PASS: etl_writer 更新 users.location 触发审计（仅记录变更列名）
+== 5/5 非敏感更新不写审计；敏感更新写审计 ==
+psql:tests/security_tests.sql:222: NOTICE:  PASS: 非敏感更新不写审计，敏感更新写审计且不含原值
+== ALL SECURITY TESTS PASSED ==
+          result           
+---------------------------
+ ALL SECURITY TESTS PASSED
+(1 row)
+
+---- analysis/RQ1_tag_cooccurrence.sql ----
+  tag_name   | post_count | question_count | answer_count | avg_score |     last_post_date     
+-------------+------------+----------------+--------------+-----------+------------------------
+ python      |          3 |              3 |            0 |     10.00 | 2024-06-01 18:00:00+08
+ sql         |          3 |              3 |            0 |      5.67 | 2024-02-20 18:00:00+08
+ database    |          2 |              2 |            0 |      6.50 | 2024-02-20 18:00:00+08
+ performance |          2 |              2 |            0 |      4.50 | 2024-06-01 18:00:00+08
+ pandas      |          1 |              1 |            0 |     20.00 | 2023-03-05 18:00:00+08
+(5 rows)
+
+ tag_a |  tag_b   | cooccurrence_count 
+-------+----------+--------------------
+ sql   | database |                  2
+(1 row)
+
+  tag_name   |    year    | question_count 
+-------------+------------+----------------
+ database    | 2022-01-01 |              1
+ database    | 2024-01-01 |              1
+ pandas      | 2023-01-01 |              1
+ performance | 2024-01-01 |              2
+ python      | 2021-01-01 |              1
+ python      | 2023-01-01 |              1
+ python      | 2024-01-01 |              1
+ sql         | 2021-01-01 |              1
+ sql         | 2022-01-01 |              1
+ sql         | 2024-01-01 |              1
+(10 rows)
+
+---- analysis/RQ2_answer_quality.sql ----
+ answer_bucket | questions | accepted_questions | acceptance_rate_pct | avg_score 
+---------------+-----------+--------------------+---------------------+-----------
+ 0             |         1 |                  0 |                0.00 |      3.00
+ 1-2           |         4 |                  4 |              100.00 |     10.00
+(2 rows)
+
+ is_accepted | answers | avg_score | avg_upvotes | avg_downvotes 
+-------------+---------+-----------+-------------+---------------
+ f           |       1 |      5.00 |        1.00 |          1.00
+ t           |       4 |     11.75 |        0.75 |          0.00
+(2 rows)
+
+ accepted_is_top_scored | accepted_answers 
+------------------------+------------------
+ t                      |                4
+(1 row)
+
+---- analysis/RQ3_user_growth.sql ----
+ join_year | users | avg_questions | avg_answers | avg_badges 
+-----------+-------+---------------+-------------+------------
+      2019 |     1 |          0.00 |        3.00 |       1.00
+      2020 |     1 |          2.00 |        0.00 |       2.00
+      2021 |     1 |          2.00 |        2.00 |       1.00
+      2023 |     1 |          1.00 |        0.00 |       0.00
+      2024 |     1 |          0.00 |        0.00 |       0.00
+(5 rows)
+
+ reputation_bucket | users | avg_questions | avg_answers | avg_badges 
+-------------------+-------+---------------+-------------+------------
+ <100              |     2 |          0.50 |        0.00 |       0.00
+ 100-999           |     2 |          2.00 |        1.00 |       1.50
+ 1k-5k             |     1 |          0.00 |        3.00 |       1.00
+(3 rows)
+
+ badge_bucket | users | avg_posts | avg_answers 
+--------------+-------+-----------+-------------
+ 0            |     1 |      1.00 |        0.00
+ 1-2          |     3 |      3.00 |        1.67
+(2 rows)
+
+ id  | display_name | reputation | question_count | answer_count | comment_count | vote_given_count | badge_count 
+-----+--------------+------------+----------------+--------------+---------------+------------------+-------------
+ 103 | carol        |       2500 |              0 |            3 |             0 |                4 |           1
+ 102 | bob          |        120 |              2 |            2 |             1 |                2 |           1
+ 101 | alice        |        500 |              2 |            0 |             1 |                4 |           2
+ 104 | dave         |         35 |              1 |            0 |             1 |                0 |           0
+(4 rows)
+
+== C local SQL validation passed ==

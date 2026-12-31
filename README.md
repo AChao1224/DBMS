@@ -4,8 +4,8 @@
 
 ## 当前状态
 
-- 阶段：方案设计完成，待进入实现（需求 → ER → 逻辑/物理设计 → ETL → 优化 → 安全 → 前端 → 报告）。
-- 计划规模：**27 张表**（内容域 10 + 用户互动与审核域 10 + 派生与治理域 7）；若审核/公告类文件缺失则为 22 张，仍满足 ≥ 20 张要求。
+- 阶段：C 任务的实现已在分支 `c-deliver` 落地（派生与治理层、安全、前端、分析 SQL；C1 真实 dump 剖析待数据）；A/B 侧与总体文档口径待合入。
+- 计划规模：**22 张基线**（评审建议，待小组确认）：内容域 10 + 用户互动域 5 + 派生与治理域 7；审核/公告文件存在时可扩展为 27 张（见 `docs/review/plan-alignment-review.md` 与 `docs/decisions.md`）。
 - 三人分工：A 建模与需求、B 物理实现与性能、C 数据治理与交付；每人一块领域表组 + 一件跨领域任务。
 
 ## 当前文档与脚本
@@ -19,6 +19,19 @@
 | `make_task_plan_docx.py` | 生成三人具体任务分工方案 Word |
 | `make_figures.py` | 生成总体方案中的技术架构图与核心 ER 简图 |
 | `figures/` | 方案配图（`fig_architecture.png`、`fig_er_core.png`） |
+
+## C 分支实现（`c-deliver`，按评审建议的默认口径）
+
+| 任务 | 实现 / 文档 | 状态 |
+|---|---|---|
+| C1 剖析 | `tools/profile_c_inputs.py`；[docs/profiling/lookups.md](docs/profiling/lookups.md)、[derived_inputs.md](docs/profiling/derived_inputs.md) | 工具与方法完成；真实 dump 待数据（D-011） |
+| C2 派生层 | [docs/derived_design.md](docs/derived_design.md)；`sql/030_derived_governance_schema.sql` | 已实现并本地验证（合成数据） |
+| C3 分析 SQL | `analysis/RQ1_tag_cooccurrence.sql`、`RQ2_answer_quality.sql`、`RQ3_user_growth.sql`；[docs/analysis_results.md](docs/analysis_results.md) | SQL 已实现；样例为合成数据 |
+| C4 安全 | [docs/security.md](docs/security.md)；`sql/080_security.sql`；`tests/security_tests.sql` | 已实现并本地验证 |
+| C5 前端 | [docs/frontend.md](docs/frontend.md)；`web/`；`docs/screenshots/` | 已实现并本地验证 |
+| 决策与验证 | [docs/decisions.md](docs/decisions.md)；[docs/test-results/c-local-validation.md](docs/test-results/c-local-validation.md)；`tests/fixtures/` | 待小组确认 / 与 A/B 正式脚本联调 |
+
+本地合成验证：`bash tests/fixtures/run_c_local.sh sedb_test`（**会清空测试库 public schema，仅用于一次性测试库**）；前端 `python tests/smoke_web.py`。说明见 `tests/fixtures/README.md`。
 
 重新生成文档（需要 Python 3.13，`python-docx`、`matplotlib`）：
 

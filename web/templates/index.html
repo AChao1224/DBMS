@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}数据对象{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>数据对象</h1>
+  <p class="lead">
+    当前只读账号在 <code>{{ schema }}</code> 下可访问的全部表与视图：
+    <strong>{{ objects|length }} 个对象</strong>（表 {{ tables|length }}，视图 {{ views|length }}）。
+  </p>
+  <ul class="legend">
+    <li>敏感数据通过数据库视图脱敏：<code>users</code> → <code>v_users_public</code>，<code>audit_log</code> → <code>v_audit_public</code>（隐藏 detail）。</li>
+    <li>每页最多 {{ page_size }} 行，按主键排序；本页面不提供任何写操作。</li>
+    <li>未出现在下方清单中的对象，当前账号没有读取权限。</li>
+  </ul>
+</section>
+
+{% if tables %}
+<section class="group">
+  <h2>表 <span class="count">{{ tables|length }}</span></h2>
+  <div class="table-wrap">
+    <table class="objects">
+      <thead><tr><th style="width: 44%">对象</th><th style="width: 14%">类型</th><th>说明</th></tr></thead>
+      <tbody>
+        {% for o in tables %}
+        <tr>
+          <td><a href="{{ url_for('show_object', object_name=o.name) }}">{{ o.name }}</a></td>
+          <td><span class="badge table">表</span></td>
+          <td class="muted">{{ o.description or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if views %}
+<section class="group">
+  <h2>视图 <span class="count">{{ views|length }}</span></h2>
+  <div class="table-wrap">
+    <table class="objects">
+      <thead><tr><th style="width: 44%">对象</th><th style="width: 14%">类型</th><th>说明</th></tr></thead>
+      <tbody>
+        {% for o in views %}
+        <tr>
+          <td><a href="{{ url_for('show_object', object_name=o.name) }}">{{ o.name }}</a></td>
+          <td><span class="badge view">视图</span></td>
+          <td class="muted">{{ o.description or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if not objects %}
+<p class="empty">当前账号没有可访问的对象。请确认已执行 <code>sql/080_security.sql</code>，并使用 <code>web_ro</code> 角色的登录账号连接。</p>
+{% endif %}
+{% endblock %}

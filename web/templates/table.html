@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ object_name }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url_for('index') }}">← 数据对象</a></p>
+
+<section class="hero">
+  <h1>
+    {{ object_name }}
+    <span class="badge {{ obj.kind }}">{{ '视图' if obj.kind == 'view' else '表' }}</span>
+  </h1>
+  {% if obj.description %}
+  <p class="desc">{{ obj.description }}</p>
+  {% endif %}
+  <p class="lead">
+    共 {{ columns|length }} 列 · 第 {{ page }} 页 · 每页最多 {{ page_size }} 行 · 按主键排序（无主键时按首列）
+  </p>
+</section>
+
+{% if rows %}
+<div class="table-wrap data-wrap">
+  <table class="data">
+    <thead>
+      <tr>
+        {% for c in columns %}
+        <th title="类型：{{ c.data_type }}">
+          {{ c.name }}
+          <span class="type">{{ c.data_type }}</span>
+        </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        {% for c in columns %}
+        <td><div class="cell">{{ row[c.name]|cell }}</div></td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="empty">本页没有数据（对象为空，或页码超出范围）。</p>
+{% endif %}
+
+<nav class="pager" aria-label="分页">
+  {% if page > 1 %}
+  <a class="btn" href="{{ url_for('show_object', object_name=object_name, page=page - 1) }}">← 上一页</a>
+  {% else %}
+  <span class="btn disabled">← 上一页</span>
+  {% endif %}
+  <span class="page-no">第 {{ page }} 页</span>
+  {% if has_next %}
+  <a class="btn" href="{{ url_for('show_object', object_name=object_name, page=page + 1) }}">下一页 →</a>
+  {% else %}
+  <span class="btn disabled">下一页 →</span>
+  {% endif %}
+</nav>
+{% endblock %}
