@@ -1,39 +1,109 @@
 # 决策记录（docs/decisions.md）
 
-- 维护人：A（本文件原定由 A 维护）；B/C 实现期间由 C 先代记（`c-b6` 追加 D-019～D-021，B 已追加 D-016～D-018），待 A 复核后继续维护。
-- 状态取值：`已定` / `C 已按此实现（待确认）` / `待定`
+- 维护人：A；B 在 B2 追加 D-016～D-018，C 在 `c-b6` 追加 D-019～D-021；A 已复核并把本分支的 A 域决策编为 D-022～D-028。A 分支基于 e1a1ca3，未合并 `origin/main`/`c-b6`，合并时以本表的 A 复核状态为准。
+- 状态取值：`已定` / `A 已确认` / `C 已按此实现（待确认）` / `待定`
 - 依据：`docs/review/plan-alignment-review.md`、`docs/derived_design.md`、`docs/security.md`
 - 说明：标“待确认”的条目在小组确认前先按当前实现推进；确认后请把状态改为“已定”，并同步相关文档 / 生成脚本 / README。
 
 | 编号 | 日期 | 事项 | 当前结论 / 实现 | 状态 | 影响范围 |
 |---|---|---|---|---|---|
-| D-001 | 2026-12-31 | 表数基线（评审 §1） | 先按 **22 张基线** 实现：8 张核心 XML 表 + `post_tag` + `content_license` + `post_types` / `link_types` / `history_types` / `vote_types` / `close_reason_types` + C 的 7 张派生/治理表；审核/公告 5 张表作为可选扩展，文件存在再加 | C 已按此实现；2026-12-31 真实 dump（bioacoustics）实测：仅 8 核心 XML + `license.txt` + `sede-and-data-dump-schema.md`，无查找表/审核文件，查找表须种子化（待 A/B 确认） | C 的 `030` / `080`、前端、派生设计文档；`docs/data.md` |
-| D-002 | 2026-12-31 | 脚本编号（评审 §2） | 统一采用分工方案 / README 的 `005–080`；C 当前使用 `030`、`050`、`060`、`070`、`080`（B6 由 C 接管） | C 已按此实现（待 B 的 `run_all.sql` 对齐 030/050/060/070/080 顺序） | `sql/`、README、报告 |
-| D-003 | 2026-12-31 | `web_ro` 权限与前端口径（评审 §3 方案 A） | `web_ro` 只读非敏感基表；`users` 通过 `v_users_public`、`audit_log` 通过 `v_audit_public` 展示；前端动态列出“当前账号可 SELECT 的表/视图”，不硬编码表名 | C 已按此实现（待确认） | `080_security.sql`、`web/`、`docs/security.md`、`docs/frontend.md` |
-| D-004 | 2026-12-31 | 对象总账（评审 §4） | 全组总账：**6 视图 + 4 过程 + 3 触发器 + 1 函数**。视图 6 = 4 个查询视图（C 的 050）+ 2 个脱敏视图（C 的 080：`v_users_public`、`v_audit_public`）；过程 4 = 3 个刷新过程 + `sp_run_analysis`（C 的 060）；触发器 3 = `trg_accept_answer_check`、`trg_tag_stats_inc`（C 的 070）+ `trg_users_audit`（080）；函数 1 = `fn_orphan_report`（060）。3 个触发器支撑函数不计入总账 | **C 已按 B6 接管实现全部对象**（见 D-019/D-020）；待 A/B 确认后并入报告 | 报告对象清单、`050/060/070/080`、验收表 |
+| D-001 | 2026-12-31 | 表数基线（评审 §1） | 先按 **22 张基线** 实现：8 张核心 XML 表 + `post_tag` + `content_license` + `post_types` / `link_types` / `history_types` / `vote_types` / `close_reason_types` + C 的 7 张派生/治理表；审核/公告 5 张表作为可选扩展，文件存在再加 | A 确认（A2/C1/B2 实测均支持）；C 已实现；两份 Word/README 的 27 口径待全员确认后同步 | C 的 `030` / `080`、前端、派生设计文档；`docs/data.md` |
+| D-002 | 2026-12-31 | 脚本编号（评审 §2） | 统一采用分工方案 / README 的 `005–080`；C 当前使用 `030`、`050`、`060`、`070`、`080`（B6 由 C 接管）；**A 新增 015** 作为 010→020 之后的 users 外键集成脚本（D-022） | C 已按此实现；B 的 `run_all.sql` 需纳入 015，按 `005→010→020→015→030→...` 对齐 | `sql/`、README、报告 |
+| D-003 | 2026-12-31 | `web_ro` 权限与前端口径（评审 §3 方案 A） | `web_ro` 只读非敏感基表；`users` 通过 `v_users_public`、`audit_log` 通过 `v_audit_public` 展示；前端动态列出“当前账号可 SELECT 的表/视图”，不硬编码表名 | A 同意方案 A（内容域 10 表可只读）；C 已实现；B 确认 | `080_security.sql`、`web/`、`docs/security.md`、`docs/frontend.md` |
+| D-004 | 2026-12-31 | 对象总账（评审 §4） | 全组总账：**6 视图 + 4 过程 + 3 触发器 + 1 函数**。视图 6 = 4 个查询视图（C 的 050）+ 2 个脱敏视图（C 的 080：`v_users_public`、`v_audit_public`）；过程 4 = 3 个刷新过程 + `sp_run_analysis`（C 的 060）；触发器 3 = `trg_accept_answer_check`、`trg_tag_stats_inc`（C 的 070）+ `trg_users_audit`（080）；函数 1 = `fn_orphan_report`（060）。3 个触发器支撑函数不计入总账 | A 确认总账口径（6+4+3+1）；C 已按 B6 接管实现全部对象（D-019/D-020）；B 确认后在报告/验收表定稿 | 报告对象清单、`050/060/070/080`、验收表 |
 | D-005 | 2026-12-31 | 孤儿策略（评审 §5） | C 不改变核心表行；派生表只基于“已入库核心行”聚合；不采用 `Posts.AnswerCount` 等源计数字段做派生统计；孤儿最终策略由 A/B 决定 | C 已按此实现；策略本身待定 | C 的派生过程约定、分析 SQL |
 | D-006 | 2026-12-31 | RQ 分工（评审 §7） | 原 C3 仍由 C 实现 RQ1–RQ3 三个分析文件；评审建议 RQ1→A、RQ2→B、RQ3→C，若采纳可直接移交文件，C 保留派生层与 `analysis_result` | 待确认 | `analysis/` |
 | D-007 | 2026-12-31 | DBMS 与本地验证环境 | 目标 PostgreSQL 16；本次在 WSL Ubuntu 22.04 + PostgreSQL 14.25 上用合成样例数据完成 C 脚本/安全/前端/分析 SQL 的本地验证；C1 已用真实 dump（bioacoustics）完成，C2–C5 的真实入库验证仍需 A/B 正式脚本 | C 已记录；合并前需 PG16 + A/B 正式脚本复跑 | 测试记录、集成分工 |
-| D-008 | 2026-12-31 | 敏感字段与审计触发器 | 按 B2 真实 Users 字段（D-016）：审计列为 `about_me`、`location`、`website_url`、`last_access_date`（**删除不存在的 `email_hash`、`profile_image_url`**）；`users.account_id` 不进入 `v_users_public`；触发器 `trg_users_audit` 只记录 `changed_columns` 与 `session_user`，不记录值 | C 已按 B2 字段修正 080 并本地验证；待 A 确认；若换官方包出现 EmailHash/ProfileImageUrl 需重新纳入 | `080`、`docs/security.md`、`tests/security_tests.sql` |
+| D-008 | 2026-12-31 | 敏感字段与审计触发器 | 按 B2 真实 Users 字段（D-016）：审计列为 `about_me`、`location`、`website_url`、`last_access_date`（**删除不存在的 `email_hash`、`profile_image_url`**）；`users.account_id` 不进入 `v_users_public`；触发器 `trg_users_audit` 只记录 `changed_columns` 与 `session_user`，不记录值 | C 已按 B2 字段修正 080（c-b6）；A 确认；main 合并时需带此修正。若换官方包出现 EmailHash/ProfileImageUrl 需重新纳入 | `080`、`docs/security.md`、`tests/security_tests.sql` |
 | D-009 | 2026-12-31 | C 派生层局部索引 | `030` 内包含：`tag_cooccurrence(tag_b_id, tag_a_id)`、`import_batch(started_at DESC)`、`import_batch(batch_name, started_at DESC)`、`analysis_job(rq_code, created_at DESC)`、`audit_log(occurred_at DESC)`；B 的 `040_indexes.sql` 不需要重复创建同名索引 | C 已实现；请 B 知悉 | `030`、B 的 `040` |
 | D-010 | 2026-12-31 | 与 B 的接口约定 | ① `import_batch` 字段按 `030` 定义由 B 的 ETL 写入；② 4 个过程/函数由 C 在 060 以 `SECURITY DEFINER` 实现（PUBLIC 默认 EXECUTE 已收回，080 只授 EXECUTE），`sp_run_analysis.requested_by = session_user`；③ 4 个查询视图由 C 在 050 实现且不暴露 users 敏感列；④ `fn_orphan_report` 由 C 实现；⑤ B 的 050/060/070 不再需要提供（B6 已转 C），B 保留 020/005/ETL/040 | **已按 B6 转 C 更新**；B 需确认 020 列名、ETL 接口与 `stg_*` 前缀 | `010/020/050/060/070/080`、`docs/planning/b-c-split.md` |
 | D-011 | 2026-12-31 | C1 真实 dump 剖析 | 通过 `hf-mirror.com` 下载并剖析真实站点 `bioacoustics.stackexchange.com`（`flymin/stackexchange_20260331` 社区镜像，数据截至 2026-03-31；压缩包 SHA-256 `8cfd761b…57000`）；实测 8 核心 XML + 2 辅助文件，无查找表/审核 XML；真实报告见 `docs/profiling/generated/bioacoustics.stackexchange.com.md` | **C1 已完成（bioacoustics，该版本）**；若换站点/官方包需重跑 | `docs/profiling/`、`docs/data.md` |
 | D-012 | 2026-12-31 | 前端“所有表”口径 | 在全部基线对象存在时，`web_ro` 可见 **26 个对象**：20 张基表（不含 `users`、`audit_log`）+ 6 个视图（C 的 4 个查询视图 + `v_users_public`、`v_audit_public`）；`users` 与 `audit_log` 的基表不出现在页面中，由脱敏视图替代；`web_ro` 应仅用于前端只读连接 | C 已实现并本地验证（B6 后 26 个对象不变） | `web/`、`docs/frontend.md` |
 | D-013 | 2026-12-31 | `tag_stats.avg_score` 生成列 | `tag_stats.avg_score` 为 `GENERATED ALWAYS AS ... STORED` 列（由 `score_sum / post_count` 生成）；B 的过程/触发器不得向该列写入，只维护 `question_count` / `answer_count` / `post_count` / `score_sum` / `last_post_date` | C 已实现 | B 的刷新过程与触发器 |
-| D-014 | 2026-12-31 | **Tags 编码差异（真实数据新发现）** | 2026-03-31 社区镜像实测：`Posts.Tags` 为 `<tag1><tag2>`（583/583 个带 Tags 的帖子），旧文档/旧 dump 为 `tag1|tag2`。**A 的数据字典/ER 与 B 的 `post_tag` 拆分/导入器必须同时兼容两种格式**；C1 工具已修正并支持两种格式 | 需立即同步 A/B | `docs/data.md`、`docs/profiling/*`、B 的 ETL / 拆分逻辑 |
-| D-015 | 2026-12-31 | 数据来源与版本 | 因本机无法访问 archive.org / huggingface.co，改用 `hf-mirror.com` 上的 `flymin/stackexchange_20260331` 社区镜像（非官方 Archive.org 原包；README 称其为官方 archive.org release 的非官方替代，数据截至 2026-03-31）；站点 `bioacoustics.stackexchange.com` 作为开发/验证用样本；原始数据不入 Git，见 `docs/data.md` | C1 已使用；最终站点/版本与是否必须官方包待小组确认 | 报告范围与数据来源章节、B 的导入范围 |
+| D-014 | 2026-12-31 | **Tags 编码差异（真实数据新发现）** | 2026-03-31 社区镜像实测：`Posts.Tags` 为 `<tag1><tag2>`（583/583 个带 Tags 的帖子），旧文档/旧 dump 为 `tag1|tag2`。**A 的数据字典/ER 与 B 的 `post_tag` 拆分/导入器必须同时兼容两种格式**；C1 工具已修正并支持两种格式 | A 已同步字典/BR-03/requirements；B 的 ETL 仍需实现双格式 | `docs/data.md`、`docs/profiling/*`、B 的 ETL / 拆分逻辑 |
+| D-015 | 2026-12-31 | 数据来源与版本 | 因本机无法访问 archive.org / huggingface.co，改用 `hf-mirror.com` 上的 `flymin/stackexchange_20260331` 社区镜像（非官方 Archive.org 原包；README 称其为官方 archive.org release 的非官方替代，数据截至 2026-03-31）；站点 `bioacoustics.stackexchange.com` 作为开发/验证用样本；原始数据不入 Git，见 `docs/data.md`。A2/B2 都发现少量 LastActivity/LastEdit/LastAccess 晚于 2026-03-31（最晚 2026-04-20），版本描述需精确化。 | C1/B2 已使用；最终站点/版本与是否必须官方包待小组确认 | 报告范围与数据来源章节、B 的导入范围 |
 
-| D-016 | 2026-12-31 | Users 实际字段与审计触发器（B2） | 真实 `Users.xml` 字段：Id、Reputation、CreationDate、DisplayName、LastAccessDate、Views、UpVotes、DownVotes、AccountId、AboutMe、Location、WebsiteUrl；无 EmailHash/ProfileImageUrl/Age。`users.account_id` 3,874 个值、无重复、无空值、可建 UK；`Id=-1`/`AccountId=-1` 为 Community。C 的 `trg_users_audit` 的 `UPDATE OF` 与触发器体引用 email_hash/profile_image_url，必须删除或改为实际列；`v_users_public` 当前只选公开列 | **C 已按此修正**：080 删除两列引用，`v_users_public` 保持 7 个公开列；夹具/安全测试同步更新；待 A 确认 | `sql/020`、`080`、`docs/security.md`、`docs/decisions.md`、`docs/profiling/user_interaction.md` |
-| D-017 | 2026-12-31 | Votes.UserId 稀疏（B2） | `Votes.xml` 11,069 行中仅 8 行有 `UserId`（6 个 BountyStart、2 个 Favorite），其余 11,061 行为 NULL；`BountyAmount` 9 行（50×8、25×1）。`votes.user_id` 可建可空 FK；C 的 `user_activity_summary.vote_given_count` 与 RQ3 用户投票行为会非常弱，需调整 RQ3 口径或改用含 UserId 的官方 dump | B 已发现；待 A/C 确认 | `050/060/080`、`analysis/RQ3`、`docs/analysis_results.md` |
+| D-016 | 2026-12-31 | Users 实际字段与审计触发器（B2） | 真实 `Users.xml` 字段：Id、Reputation、CreationDate、DisplayName、LastAccessDate、Views、UpVotes、DownVotes、AccountId、AboutMe、Location、WebsiteUrl；无 EmailHash/ProfileImageUrl/Age。`users.account_id` 3,874 个值、无重复、无空值、可建 UK；`Id=-1`/`AccountId=-1` 为 Community。C 的 `trg_users_audit` 的 `UPDATE OF` 与触发器体引用 email_hash/profile_image_url，必须删除或改为实际列；`v_users_public` 当前只选公开列 | **C 已按此修正（c-b6）**：080 删除两列引用，`v_users_public` 保持 7 个公开列；A 确认。夹具/安全测试同步更新 | `sql/020`、`080`、`docs/security.md`、`docs/decisions.md`、`docs/profiling/user_interaction.md` |
+| D-017 | 2026-12-31 | Votes.UserId 稀疏（B2） | `Votes.xml` 11,069 行中仅 8 行有 `UserId`（6 个 BountyStart、2 个 Favorite），其余 11,061 行为 NULL；`BountyAmount` 9 行（50×8、25×1）。`votes.user_id` 可建可空 FK；C 的 `user_activity_summary.vote_given_count` 与 RQ3 用户投票行为会非常弱，需调整 RQ3 口径或改用含 UserId 的官方 dump | A 确认：RQ3 以 badges/posts/comments 为主，vote_given_count 只作最小口径；README/报告需注明数据限制 | `050/060/080`、`analysis/RQ3`、`docs/analysis_results.md` |
 | D-018 | 2026-12-31 | Votes.PostId 孤儿与候选唯一键（B2） | `Votes.PostId` 有 242 行（2.2%）不在 `Posts.xml`（DownMod 117、Deletion 63、ApprovedByCommunity 24、UpMod 21、Spam 11、Offensive 4、Undeletion 1、Accepted 1）；需在隔离/置 NULL/保留+NOT VALID/弱引用中定策略。`badges(user_id,name,date)` 19 组/49 行重复，不建 UK；`votes(post_id,user_id,vote_type_id)` 8 行非空无重复但不可作业务 UK；`badges.user_id`/`votes.user_id` 孤儿 0 | B 已发现；孤儿策略待 A/B 定 | `sql/020`、`sql/040`、ETL、`tests/verify_*`、`docs/profiling/user_interaction.md` |
-| D-019 | 2026-12-31 | **B6 转由 C 接管** | 按 B 的《B_C剩余任务分配方案_给C.md》：C 接管 B6（050 视图、060 过程、070 触发器及测试、报告第 6 章、PPT 第 8 页）；B 保留 B3/B4/B5/B7/B8；详见 `docs/planning/b-c-split.md` | **C 已按此在分支 `c-b6` 实现**；待 B / 小组正式确认 | `sql/050-070`、`tests/b6_objects_tests.sql`、`docs/report/*`、`docs/planning/b-c-split.md` |
-| D-020 | 2026-12-31 | B6 实现口径 | 050 提供 4 个查询视图；060 提供 3 个刷新过程 + `sp_run_analysis`（过程）+ `fn_orphan_report`；070 提供 `trg_accept_answer_check`（BEFORE 同题同答校验）与 `trg_tag_stats_inc`（按标签重算，支持 `sedb.skip_tag_stats_trigger`）；全部 SECURITY DEFINER，PUBLIC 默认 EXECUTE 收回；`sp_run_analysis` 的 RQ1/RQ2/RQ3 各写一种代表性结果集，失败任务保留 `failed`；`trg_accept_answer_check` 要求 B4 的 ETL 采用“先回答后采纳 / 先空后更新 / 导入阶段禁用后校验”的顺序 | **C 已实现**；在合成夹具 + PG14.25 上与安全测试全部通过；待 A/B 正式脚本 + PG16 + 真实数据重跑 | `050/060/070/080`、`tests/b6_objects_tests.sql`、`docs/derived_design.md`、`docs/report/*` |
-| D-021 | 2026-12-31 | B6 正式联调阻塞 | A 的 `010` / ER / 数据字典与 B 的 `020` 仍未进入仓库；C 的 `050/060/070` 按“A 预期列名 + B2 真实 users 字段”在夹具上验证；A 的 `010` / B 的 `020` 落地后必须核对列名并重跑安全 / B6 / RQ / 前端测试 | **阻塞正式联调**；C 侧实现已完成初版 | `050/060/070`、`tests/`、`docs/planning/b-c-split.md` |
+| D-019 | 2026-12-31 | **B6 转由 C 接管** | 按 B 的《B_C剩余任务分配方案_给C.md》：C 接管 B6（050 视图、060 过程、070 触发器及测试、报告第 6 章、PPT 第 8 页）；B 保留 B3/B4/B5/B7/B8；详见 `docs/planning/b-c-split.md` | A 确认 C 的接管范围（B6 文件与测试）；C 已在 `c-b6` 实现；B 需确认 | `sql/050-070`、`tests/b6_objects_tests.sql`、`docs/report/*`、`docs/planning/b-c-split.md` |
+| D-020 | 2026-12-31 | B6 实现口径 | 050 提供 4 个查询视图；060 提供 3 个刷新过程 + `sp_run_analysis`（过程）+ `fn_orphan_report`；070 提供 `trg_accept_answer_check`（BEFORE 同题同答校验）与 `trg_tag_stats_inc`（按标签重算，支持 `sedb.skip_tag_stats_trigger`）；全部 SECURITY DEFINER，PUBLIC 默认 EXECUTE 收回；`sp_run_analysis` 的 RQ1/RQ2/RQ3 各写一种代表性结果集，失败任务保留 `failed`；`trg_accept_answer_check` 要求 B4 的 ETL 采用“先回答后采纳 / 先空后更新 / 导入阶段禁用后校验”的顺序 | A 已复核视图/过程与 A 列名的接口；**050 的 `posts.favorite_count` 与 A 的 010 冲突（D-028）**；C 已实现，B 待正式复跑 | `050/060/070/080`、`tests/b6_objects_tests.sql`、`docs/derived_design.md`、`docs/report/*` |
+| D-021 | 2026-12-31 | B6 正式联调阻塞 | A 的 `010` / ER / 数据字典与 B 的 `020` 仍未进入仓库；C 的 `050/060/070` 按“A 预期列名 + B2 真实 users 字段”在夹具上验证；A 的 `010` / B 的 `020` 落地后必须核对列名并重跑安全 / B6 / RQ / 前端测试 | A 的 010/015/ER/字典已在 a-deliver（c1fb203）；B 的 020/ETL 仍缺；C 的 050 有 posts.favorite_count 冲突（见 D-028） | `050/060/070`、`tests/`、`docs/planning/b-c-split.md` |
 
-## 待跟进
+## 2 A 的新增决策（D-022～D-028）
 
-1. A/B 确认 D-001、D-003、D-004、D-006、D-008、D-010、D-016、D-019 等，并由 A 决定是否把 22 张基线、6 视图、B6 转 C 等口径改入两份 docx 与生成脚本（评审第 8 节；`docs/planning/b-c-split.md` 第 3 节）。
-2. C 的 `050` / `060` / `070` 已实现；待 A 的 `010` 与 B 的 `020` / ETL 落地后，用正式脚本 + PostgreSQL 16 重跑 `tests/security_tests.sql`、`tests/b6_objects_tests.sql`、`tests/smoke_web.py` 与 RQ。
-3. C1 已用 bioacoustics（2026-03-31 社区镜像）完成并回填 `docs/profiling/lookups.md`、`derived_inputs.md`；若改用其他站点/官方 Archive.org 包，重跑 `tools/profile_c_inputs.py` 并更新结论（尤其先核对 Tags 编码）。
-4. RQ 分工（D-006）确认后，更新本文件与各成员任务表；三个分析文件无需修改即可移交。
-5. B6 的报告第 6 章草稿与 PPT 第 8 页材料已放 `docs/report/`，由 B 整合进报告 5–8 章与 PPT；真实数据上的刷新/分析耗时待 B4 完成后补。
+### D-022 内容表 → users 的 4 个外键单独放 015
+
+- **问题**：任务书的 005→010→020→030 顺序下，010 的 `posts.owner_user_id` 等 4 列要引用 users，但 users 在 020 才创建；B 的 votes 又引用 A 的 posts，两个文件不能互相先建表。
+- **选项**：(a) 把 users 临时建进 010；(b) 改 020 先于 010；(c) 010 只建内容域内键，跨域 users 外键放到 020 之后的 `015_content_user_fks.sql`。
+- **决定**：选 (c)。010 空库可先执行；020 建 users/B 表；015 补 4 个 users 外键；`run_all.sql` 采用 `005→010→020→015→030`。
+- **理由**：不复制/不重建 users，不越权改 B；不把跨域键硬塞进 010 造成空库失败；015 显式报错（users 不存在时），可重复执行。
+- **影响**：新增 `sql/015_content_user_fks.sql`；B 的 `run_all.sql`/README 需纳入；A 的 010 注释与报告已同步。
+- **状态**：已定（A 域）；**待 B 合入 run_all**。
+
+### D-023 以实际 XML 为准，不建“文档有、数据没有”的列
+
+- **问题**：官方 schema/旧方案提到 `Posts.FavoriteCount`、`Posts.DeletionDate`、`Tags.IsModeratorOnly`、`Tags.IsRequired`，但真实 dump 的 Posts/Tags 均无这些属性；C 的联调夹具还出现 `favorite_count` 且省略 `comments.user_display_name`。
+- **选项**：(a) 照文档建空列；(b) 照真实 XML 建列并改掉夹具假设。
+- **决定**：选 (b)。正式 010 不建 `favorite_count`/`deletion_date`/`is_moderator_only`/`is_required`；保留实际存在的 `comments.user_display_name`。
+- **理由**：A2 逐字段核对；建空列会误导 ETL/前端，违反“不要凭文档臆造列”；C 的 B6 `sql/050_views_query.sql`（c-b6）目前在 `v_question_detail` 选择 `q.favorite_count`；A 的 010 不建该列，C 需删除该引用（D-028）。C 的夹具也需知悉。
+- **影响**：A 的 010/字典/ER/剖析；C 的 `tests/fixtures/c_base_stub.sql` 仅作占位、不是正式口径。
+- **状态**：已定（A 域）；**待 C 复核夹具/合并**。
+
+### D-024 保留 Users.Id=-1 哨兵，不把 -1 当孤儿
+
+- **问题**：A2 最初按“Users 中没有 = 孤儿”曾高估孤儿，复查发现 Users 本身含 `Id=-1`；内容表 18/22/8/149 个 -1 引用都指向该行。
+- **选项**：(a) 把 -1 当无效、置 NULL/删除；(b) 保留源值 + 保留 Users 的 -1 行；(c) 加额外哨兵映射。
+- **决定**：选 (b)。A 的 010/015 保留 -1；B 的 ETL 必须导入 `Users.Id=-1`；不得把 -1 一律替换/删除。
+- **理由**：源 schema 与真实数据都包含 -1；替换会改变原值，删除会让 015 外键失败；保留可追溯。
+- **影响**：A 的字典/剖析/015；B 的 Users 导入、020；C 的派生统计不要把 -1 当普通作者（若要区分，需 A/B/C 另立规则）。
+- **状态**：已定（A 域）；**待 B 的 020/ETL 落实**。
+
+### D-025 查找表种子覆盖实际值并保留官方已定义超集
+
+- **问题**：查找 XML 全缺失；实际枚举只出现部分 Id，是否只种子实际值，还是包含官方已定义的其他 Id？
+- **选项**：(a) 只种子实际值（post_types 5/link 2/history 18/license 1）；(b) 种子覆盖实际值 + 随包 schema 文档的现代定义超集。
+- **决定**：选 (b)。`post_types` 15 行（Id 1、2、3、4、5、6、7、8、9、10、12、13、14、15、17）；`link_types` 2（1、3）；`history_types` 35 行（含实际 18 个）；`content_license` 3（2.5/3.0/4.0）。
+- **理由**：查找表是语义字典，官方定义超集可校验其他站点/版本；实际值已全部覆盖。文档明确标为 older dumps/猜测的旧 Id 不入库。
+- **影响**：A 的 010/字典；B 的 ETL 枚举校验；C 的 C1 参考。
+- **状态**：已定（A 域）。
+
+### D-026 不建 `UNIQUE(revision_guid)`
+
+- **问题**：旧方案曾考虑对 `PostHistory.RevisionGUID` 建唯一约束。
+- **选项**：(a) 建 UK；(b) 不建，按分组字段使用。
+- **决定**：选 (b)。实测 4,688 行/3,291 个 GUID，803 个 GUID 多次出现（同一次操作的多个事件可共享 GUID）。
+- **理由**：UK 会拒绝真实数据；源的 GUID 语义是分组而不是 1:1。
+- **影响**：A 的 010/字典/规范化论证；B 的 070 触发器不得假设 GUID 唯一。
+- **状态**：已定（A 域）。
+
+### D-027 标签名区分大小写唯一，不做 lower() 归一化
+
+- **问题**：BR-03 需要标签大小写处理；是否用 `lower(tag_name)` 统一？
+- **选项**：(a) 小写唯一并合并；(b) 保留原大小写，`UNIQUE(tag_name)`，仅去首尾空白/空标签。
+- **决定**：选 (b)。本数据 206 个名称无仅大小写不同的组，但规则保留为区分大小写；未来出现时另行记录，不擅自合并。
+- **理由**：标签名是社区标识符，大小写可能承载语义；合并会改变源数据，且会与 Tags.xml 精确名称对不上。
+- **影响**：A 的 010 tags UK、BR-03、字典；B 的 post_tag 拆分/校验；C 的 RQ1 标签名展示。
+- **状态**：已定（A 域）。
+
+### D-028 C 的 B6 `v_question_detail` 不得依赖 `posts.favorite_count`
+
+- **问题**：C 在 `c-b6` 的 `sql/050_views_query.sql` 中，`v_question_detail` 选择了 `q.favorite_count`；但真实 `Posts.xml` 没有 `FavoriteCount` 属性（A2），A 的 `010` 按“文档有、实际没有的字段不建列”没有该列。
+- **选项**：(a) A 在 010 加一个永远为 NULL 的 `favorite_count` 占位列；(b) C 从 050 的视图中删除该列，视图保持真实可用列；(c) 换用含该属性的官方 dump 后再纳入。
+- **决定**：选 (b)。A 的 010 保持不建 `favorite_count`；C 的 050 需移除 `q.favorite_count`。如果最终换成含 `FavoriteCount` 的官方 dump，再按变更流程重新纳入（D-023）。
+- **理由**：任务书/分工方案要求“文档说有、实际没有的字段不得写入模式”；为满足视图加占位列会误导前端/报告、违反数据保真。C 的其它 B6 视图/过程不使用该列。
+- **影响**：C 的 `sql/050_views_query.sql`、`docs/report/06`、`tests/b6_objects_tests.sql`；A 的 010/字典/ER 不需要改。
+- **状态**：A 已决定（A 域口径）；**待 C 修改 050 并在 PG16 + 真实/夹具数据重跑 B6 测试**。若全员决定改用官方包且确有该字段，再重开此决策。
+
+## 3 仍需小组拍板的事项
+
+1. B 的 `020`/`005`/ETL/`040` 尚未交付；B2 已确认 `users` 实际 12 列、`account_id` 可唯一、`votes.post_id` 242 个孤儿、`votes.user_id` 仅 8 行有值。B 的 020 需按 B2 落地，并决定 `votes.post_id` 的孤儿策略（D-018）。
+2. **C 的 050 的 `posts.favorite_count` 冲突**：A 按任务书不建实际不存在的列；C 改 050（D-028）。如果全员坚持保留该字段，必须改数据版本/口径，不能只让 A 加空列。
+3. D-006 RQ1/RQ2 是否移交 A/B；A 不擅自搬动 C 的 `analysis/`。
+4. D-001 的 22 张基线是否正式替换两份 Word/生成脚本中的“27 张”；`close_reason_types` 去留（若去，基线 21，仍 ≥20，但 C 的 22 口径/验收需同步）。
+5. D-015 是否必须换官方 Archive.org 原包；换则重跑 A2/B2/C1，A 的字典/种子/ER 需同步。数据命名 20260331 与少量活动时间晚于该日期的异常需在最终报告精确表述。
+6. D-004/D-012 对象总账：是否接受 `v_audit_public`（6 视图）；B6 已由 C 接管（D-019），确认后报告/PPT 需同步。
+7. B 的 `run_all.sql` 是否接受新增 015 与 `005→010→020→015→030→...` 顺序；B2 的 `votes.post_id` 孤儿策略会影响 020/040/ETL。
+8. `Users.Id=-1` 在 C 的派生统计中如何处理（当前 user_activity 只按 users 左连接；A 不把它当孤儿，但 C/B 可决定是否单独标注/剔除）。
+
+以上变更遵循“先改 A 的字典/ER，再改脚本，再更新测试/报告”的流程；G1/G3 后的结构变更只记录，不擅自改架构。

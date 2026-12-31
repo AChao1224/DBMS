@@ -1,0 +1,359 @@
+# PostgreSQL 16.16 (Debian) 本地 Docker 验证：A 010 + 最小 users 占位 + A 015
+# 说明：users 仅作 A 的 015 接口验证占位，不是 B 的正式 020；正式集成以 B 的 020 为准。
+# 命令：psql -U postgres -d sedb -f sql/010_content_schema.sql
+#       psql -U postgres -d sedb -f docs/test-results/a-content/users_stub_for_a_tests.sql
+#       psql -U postgres -d sedb -f sql/015_content_user_fks.sql
+#       psql -U postgres -d sedb -f docs/test-results/a-content/show_a_schema.sql
+Pager usage is off.
+Border style is 2.
+                                                       List of relations
++--------+------------+-------+----------+-------------+---------------+-------+-----------------------------------------------+
+| Schema |    Name    | Type  |  Owner   | Persistence | Access method | Size  |                  Description                  |
++--------+------------+-------+----------+-------------+---------------+-------+-----------------------------------------------+
+| public | post_types | table | postgres | permanent   | heap          | 16 kB | PostTypeId 查找表（种子；本 dump 无独立 XML） |
++--------+------------+-------+----------+-------------+---------------+-------+-----------------------------------------------+
+(1 row)
+
+                                                       List of relations
++--------+------------+-------+----------+-------------+---------------+-------+-----------------------------------------------+
+| Schema |    Name    | Type  |  Owner   | Persistence | Access method | Size  |                  Description                  |
++--------+------------+-------+----------+-------------+---------------+-------+-----------------------------------------------+
+| public | link_types | table | postgres | permanent   | heap          | 16 kB | LinkTypeId 查找表（种子；本 dump 无独立 XML） |
++--------+------------+-------+----------+-------------+---------------+-------+-----------------------------------------------+
+(1 row)
+
+                                                            List of relations
++--------+---------------+-------+----------+-------------+---------------+-------+------------------------------------------------------+
+| Schema |     Name      | Type  |  Owner   | Persistence | Access method | Size  |                     Description                      |
++--------+---------------+-------+----------+-------------+---------------+-------+------------------------------------------------------+
+| public | history_types | table | postgres | permanent   | heap          | 16 kB | PostHistoryTypeId 查找表（种子；本 dump 无独立 XML） |
++--------+---------------+-------+----------+-------------+---------------+-------+------------------------------------------------------+
+(1 row)
+
+                                                                    List of relations
++--------+-----------------+-------+----------+-------------+---------------+-------+-------------------------------------------------------------------+
+| Schema |      Name       | Type  |  Owner   | Persistence | Access method | Size  |                            Description                            |
++--------+-----------------+-------+----------+-------------+---------------+-------+-------------------------------------------------------------------+
+| public | content_license | table | postgres | permanent   | heap          | 16 kB | ContentLicense 属性去重字典；posts/comments/post_history 三处引用 |
++--------+-----------------+-------+----------+-------------+---------------+-------+-------------------------------------------------------------------+
+(1 row)
+
+                                                             List of relations
++--------+------+-------+----------+-------------+---------------+------------+-----------------------------------------------------------+
+| Schema | Name | Type  |  Owner   | Persistence | Access method |    Size    |                        Description                        |
++--------+------+-------+----------+-------------+---------------+------------+-----------------------------------------------------------+
+| public | tags | table | postgres | permanent   | heap          | 8192 bytes | 标签字典；tag_name 区分大小写且唯一；count 是源站点缓存值 |
++--------+------+-------+----------+-------------+---------------+------------+-----------------------------------------------------------+
+(1 row)
+
+                                                                      List of relations
++--------+----------+-------+----------+-------------+---------------+------------+--------------------------------------------------------------------------+
+| Schema |   Name   | Type  |  Owner   | Persistence | Access method |    Size    |                               Description                                |
++--------+----------+-------+----------+-------------+---------------+------------+--------------------------------------------------------------------------+
+| public | post_tag | table | postgres | permanent   | heap          | 8192 bytes | 由 Posts.Tags 拆分出的帖子-标签 M:N 桥接表；不在 post_tag 中存原始标签串 |
++--------+----------+-------+----------+-------------+---------------+------------+--------------------------------------------------------------------------+
+(1 row)
+
+                                                                List of relations
++--------+-------+-------+----------+-------------+---------------+-------+----------------------------------------------------------------------+
+| Schema | Name  | Type  |  Owner   | Persistence | Access method | Size  |                             Description                              |
++--------+-------+-------+----------+-------------+---------------+-------+----------------------------------------------------------------------+
+| public | posts | table | postgres | permanent   | heap          | 16 kB | Stack Exchange Posts（问题/回答/其他类型共表）；Tags 已拆到 post_tag |
++--------+-------+-------+----------+-------------+---------------+-------+----------------------------------------------------------------------+
+(1 row)
+
+                                                               List of relations
++--------+----------+-------+----------+-------------+---------------+-------+----------------------------------------------------------------+
+| Schema |   Name   | Type  |  Owner   | Persistence | Access method | Size  |                          Description                           |
++--------+----------+-------+----------+-------------+---------------+-------+----------------------------------------------------------------+
+| public | comments | table | postgres | permanent   | heap          | 16 kB | 帖子评论；user_id 可空，user_display_name 是事件当时显示名快照 |
++--------+----------+-------+----------+-------------+---------------+-------+----------------------------------------------------------------+
+(1 row)
+
+                                                                       List of relations
++--------+--------------+-------+----------+-------------+---------------+-------+----------------------------------------------------------------------------+
+| Schema |     Name     | Type  |  Owner   | Persistence | Access method | Size  |                                Description                                 |
++--------+--------------+-------+----------+-------------+---------------+-------+----------------------------------------------------------------------------+
+| public | post_history | table | postgres | permanent   | heap          | 16 kB | 帖子修订历史；RevisionGUID 只用于分组，不唯一；text/comment 语义随类型变化 |
++--------+--------------+-------+----------+-------------+---------------+-------+----------------------------------------------------------------------------+
+(1 row)
+
+                                                                         List of relations
++--------+------------+-------+----------+-------------+---------------+------------+-----------------------------------------------------------------------------+
+| Schema |    Name    | Type  |  Owner   | Persistence | Access method |    Size    |                                 Description                                 |
++--------+------------+-------+----------+-------------+---------------+------------+-----------------------------------------------------------------------------+
+| public | post_links | table | postgres | permanent   | heap          | 8192 bytes | 相关/重复链接；post_id 为源帖，related_post_id 为目标帖，二者都可指向 posts |
++--------+------------+-------+----------+-------------+---------------+------------+-----------------------------------------------------------------------------+
+(1 row)
+
+                                         Table "public.post_types"
++--------+----------+-----------+----------+---------+----------+-------------+--------------+-------------+
+| Column |   Type   | Collation | Nullable | Default | Storage  | Compression | Stats target | Description |
++--------+----------+-----------+----------+---------+----------+-------------+--------------+-------------+
+| id     | smallint |           | not null |         | plain    |             |              |             |
+| name   | text     |           | not null |         | extended |             |              |             |
++--------+----------+-----------+----------+---------+----------+-------------+--------------+-------------+
+Indexes:
+    "post_types_pkey" PRIMARY KEY, btree (id)
+    "post_types_name_key" UNIQUE CONSTRAINT, btree (name)
+Check constraints:
+    "post_types_name_not_blank" CHECK (length(btrim(name)) > 0)
+Referenced by:
+    TABLE "posts" CONSTRAINT "fk_posts_post_type" FOREIGN KEY (post_type_id) REFERENCES post_types(id)
+Access method: heap
+
+                                         Table "public.link_types"
++--------+----------+-----------+----------+---------+----------+-------------+--------------+-------------+
+| Column |   Type   | Collation | Nullable | Default | Storage  | Compression | Stats target | Description |
++--------+----------+-----------+----------+---------+----------+-------------+--------------+-------------+
+| id     | smallint |           | not null |         | plain    |             |              |             |
+| name   | text     |           | not null |         | extended |             |              |             |
++--------+----------+-----------+----------+---------+----------+-------------+--------------+-------------+
+Indexes:
+    "link_types_pkey" PRIMARY KEY, btree (id)
+    "link_types_name_key" UNIQUE CONSTRAINT, btree (name)
+Check constraints:
+    "link_types_name_not_blank" CHECK (length(btrim(name)) > 0)
+Referenced by:
+    TABLE "post_links" CONSTRAINT "fk_post_links_link_type" FOREIGN KEY (link_type_id) REFERENCES link_types(id)
+Access method: heap
+
+                                        Table "public.history_types"
++--------+----------+-----------+----------+---------+----------+-------------+--------------+-------------+
+| Column |   Type   | Collation | Nullable | Default | Storage  | Compression | Stats target | Description |
++--------+----------+-----------+----------+---------+----------+-------------+--------------+-------------+
+| id     | smallint |           | not null |         | plain    |             |              |             |
+| name   | text     |           | not null |         | extended |             |              |             |
++--------+----------+-----------+----------+---------+----------+-------------+--------------+-------------+
+Indexes:
+    "history_types_pkey" PRIMARY KEY, btree (id)
+    "history_types_name_key" UNIQUE CONSTRAINT, btree (name)
+Check constraints:
+    "history_types_name_not_blank" CHECK (length(btrim(name)) > 0)
+Referenced by:
+    TABLE "post_history" CONSTRAINT "fk_post_history_type" FOREIGN KEY (post_history_type_id) REFERENCES history_types(id)
+Access method: heap
+
+                                             Table "public.content_license"
++--------+-----------------------+-----------+----------+---------+----------+-------------+--------------+-------------+
+| Column |         Type          | Collation | Nullable | Default | Storage  | Compression | Stats target | Description |
++--------+-----------------------+-----------+----------+---------+----------+-------------+--------------+-------------+
+| code   | character varying(64) |           | not null |         | extended |             |              |             |
+| name   | text                  |           | not null |         | extended |             |              |             |
+| url    | text                  |           | not null |         | extended |             |              |             |
++--------+-----------------------+-----------+----------+---------+----------+-------------+--------------+-------------+
+Indexes:
+    "content_license_pkey" PRIMARY KEY, btree (code)
+Check constraints:
+    "content_license_code_not_blank" CHECK (length(btrim(code::text)) > 0)
+Referenced by:
+    TABLE "comments" CONSTRAINT "fk_comments_content_license" FOREIGN KEY (content_license) REFERENCES content_license(code)
+    TABLE "post_history" CONSTRAINT "fk_post_history_content_license" FOREIGN KEY (content_license) REFERENCES content_license(code)
+    TABLE "posts" CONSTRAINT "fk_posts_content_license" FOREIGN KEY (content_license) REFERENCES content_license(code)
+Access method: heap
+
+                                                       Table "public.tags"
++-----------------+-----------------------+-----------+----------+---------+----------+-------------+--------------+-------------+
+|     Column      |         Type          | Collation | Nullable | Default | Storage  | Compression | Stats target | Description |
++-----------------+-----------------------+-----------+----------+---------+----------+-------------+--------------+-------------+
+| id              | bigint                |           | not null |         | plain    |             |              |             |
+| tag_name        | character varying(35) |           | not null |         | extended |             |              |             |
+| count           | integer               |           | not null |         | plain    |             |              |             |
+| excerpt_post_id | bigint                |           |          |         | plain    |             |              |             |
+| wiki_post_id    | bigint                |           |          |         | plain    |             |              |             |
++-----------------+-----------------------+-----------+----------+---------+----------+-------------+--------------+-------------+
+Indexes:
+    "tags_pkey" PRIMARY KEY, btree (id)
+    "uq_tags_tag_name" UNIQUE CONSTRAINT, btree (tag_name)
+Check constraints:
+    "tags_count_nonnegative" CHECK (count >= 0)
+    "tags_tag_name_trimmed" CHECK (tag_name::text <> ''::text AND tag_name::text = btrim(tag_name::text))
+Foreign-key constraints:
+    "fk_tags_excerpt_post" FOREIGN KEY (excerpt_post_id) REFERENCES posts(id)
+    "fk_tags_wiki_post" FOREIGN KEY (wiki_post_id) REFERENCES posts(id)
+Referenced by:
+    TABLE "post_tag" CONSTRAINT "fk_post_tag_tag" FOREIGN KEY (tag_id) REFERENCES tags(id)
+Access method: heap
+
+                                         Table "public.post_tag"
++---------+--------+-----------+----------+---------+---------+-------------+--------------+-------------+
+| Column  |  Type  | Collation | Nullable | Default | Storage | Compression | Stats target | Description |
++---------+--------+-----------+----------+---------+---------+-------------+--------------+-------------+
+| post_id | bigint |           | not null |         | plain   |             |              |             |
+| tag_id  | bigint |           | not null |         | plain   |             |              |             |
++---------+--------+-----------+----------+---------+---------+-------------+--------------+-------------+
+Indexes:
+    "post_tag_pkey" PRIMARY KEY, btree (post_id, tag_id)
+Foreign-key constraints:
+    "fk_post_tag_post" FOREIGN KEY (post_id) REFERENCES posts(id)
+    "fk_post_tag_tag" FOREIGN KEY (tag_id) REFERENCES tags(id)
+Access method: heap
+
+                                                                                               Table "public.posts"
++--------------------------+--------------------------+-----------+----------+---------+----------+-------------+--------------+----------------------------------------------------------------------------------+
+|          Column          |           Type           | Collation | Nullable | Default | Storage  | Compression | Stats target |                                   Description                                    |
++--------------------------+--------------------------+-----------+----------+---------+----------+-------------+--------------+----------------------------------------------------------------------------------+
+| id                       | bigint                   |           | not null |         | plain    |             |              |                                                                                  |
+| post_type_id             | smallint                 |           | not null |         | plain    |             |              |                                                                                  |
+| accepted_answer_id       | bigint                   |           |          |         | plain    |             |              | 自引用 posts.id；只对问题有值；是否同题/回答由 B 的 trg_accept_answer_check 校验 |
+| parent_id                | bigint                   |           |          |         | plain    |             |              | 自引用 posts.id；PostTypeId=1 问题为空，PostTypeId=2 回答必填                    |
+| creation_date            | timestamp with time zone |           | not null |         | plain    |             |              |                                                                                  |
+| score                    | integer                  |           | not null |         | plain    |             |              |                                                                                  |
+| view_count               | integer                  |           |          |         | plain    |             |              |                                                                                  |
+| body                     | text                     |           |          |         | extended |             |              |                                                                                  |
+| owner_user_id            | bigint                   |           |          |         | plain    |             |              | 作者 users.id；可空；-1 为 Users 中的哨兵用户；外键见 015                        |
+| owner_display_name       | character varying(150)   |           |          |         | extended |             |              |                                                                                  |
+| last_editor_user_id      | bigint                   |           |          |         | plain    |             |              | 最后编辑者 users.id；与 owner_user_id 是两种角色；外键见 015                     |
+| last_editor_display_name | character varying(150)   |           |          |         | extended |             |              |                                                                                  |
+| last_edit_date           | timestamp with time zone |           |          |         | plain    |             |              |                                                                                  |
+| last_activity_date       | timestamp with time zone |           | not null |         | plain    |             |              | 源站点的最后活动时间，UTC；是快照，不随评论/投票导入自动更新                     |
+| title                    | character varying(300)   |           |          |         | extended |             |              |                                                                                  |
+| answer_count             | integer                  |           |          |         | plain    |             |              |                                                                                  |
+| comment_count            | integer                  |           |          |         | plain    |             |              |                                                                                  |
+| closed_date              | timestamp with time zone |           |          |         | plain    |             |              |                                                                                  |
+| community_owned_date     | timestamp with time zone |           |          |         | plain    |             |              |                                                                                  |
+| content_license          | character varying(64)    |           |          |         | extended |             |              |                                                                                  |
++--------------------------+--------------------------+-----------+----------+---------+----------+-------------+--------------+----------------------------------------------------------------------------------+
+Indexes:
+    "posts_pkey" PRIMARY KEY, btree (id)
+Check constraints:
+    "chk_posts_accepted_only_question" CHECK (accepted_answer_id IS NULL OR post_type_id = 1)
+    "chk_posts_type_parent" CHECK (post_type_id = 1 AND parent_id IS NULL OR post_type_id = 2 AND parent_id IS NOT NULL OR (post_type_id <> ALL (ARRAY[1, 2])))
+Foreign-key constraints:
+    "fk_posts_accepted_answer" FOREIGN KEY (accepted_answer_id) REFERENCES posts(id) DEFERRABLE INITIALLY DEFERRED
+    "fk_posts_content_license" FOREIGN KEY (content_license) REFERENCES content_license(code)
+    "fk_posts_last_editor_user" FOREIGN KEY (last_editor_user_id) REFERENCES users(id)
+    "fk_posts_owner_user" FOREIGN KEY (owner_user_id) REFERENCES users(id)
+    "fk_posts_parent" FOREIGN KEY (parent_id) REFERENCES posts(id) DEFERRABLE INITIALLY DEFERRED
+    "fk_posts_post_type" FOREIGN KEY (post_type_id) REFERENCES post_types(id)
+Referenced by:
+    TABLE "comments" CONSTRAINT "fk_comments_post" FOREIGN KEY (post_id) REFERENCES posts(id)
+    TABLE "post_history" CONSTRAINT "fk_post_history_post" FOREIGN KEY (post_id) REFERENCES posts(id)
+    TABLE "post_links" CONSTRAINT "fk_post_links_post" FOREIGN KEY (post_id) REFERENCES posts(id)
+    TABLE "post_links" CONSTRAINT "fk_post_links_related" FOREIGN KEY (related_post_id) REFERENCES posts(id)
+    TABLE "post_tag" CONSTRAINT "fk_post_tag_post" FOREIGN KEY (post_id) REFERENCES posts(id)
+    TABLE "posts" CONSTRAINT "fk_posts_accepted_answer" FOREIGN KEY (accepted_answer_id) REFERENCES posts(id) DEFERRABLE INITIALLY DEFERRED
+    TABLE "posts" CONSTRAINT "fk_posts_parent" FOREIGN KEY (parent_id) REFERENCES posts(id) DEFERRABLE INITIALLY DEFERRED
+    TABLE "tags" CONSTRAINT "fk_tags_excerpt_post" FOREIGN KEY (excerpt_post_id) REFERENCES posts(id)
+    TABLE "tags" CONSTRAINT "fk_tags_wiki_post" FOREIGN KEY (wiki_post_id) REFERENCES posts(id)
+Access method: heap
+
+                                                        Table "public.comments"
++-------------------+--------------------------+-----------+----------+---------+----------+-------------+--------------+-------------+
+|      Column       |           Type           | Collation | Nullable | Default | Storage  | Compression | Stats target | Description |
++-------------------+--------------------------+-----------+----------+---------+----------+-------------+--------------+-------------+
+| id                | bigint                   |           | not null |         | plain    |             |              |             |
+| post_id           | bigint                   |           | not null |         | plain    |             |              |             |
+| score             | integer                  |           | not null |         | plain    |             |              |             |
+| text              | text                     |           | not null |         | extended |             |              |             |
+| creation_date     | timestamp with time zone |           | not null |         | plain    |             |              |             |
+| user_display_name | character varying(150)   |           |          |         | extended |             |              |             |
+| user_id           | bigint                   |           |          |         | plain    |             |              |             |
+| content_license   | character varying(64)    |           |          |         | extended |             |              |             |
++-------------------+--------------------------+-----------+----------+---------+----------+-------------+--------------+-------------+
+Indexes:
+    "comments_pkey" PRIMARY KEY, btree (id)
+Foreign-key constraints:
+    "fk_comments_content_license" FOREIGN KEY (content_license) REFERENCES content_license(code)
+    "fk_comments_post" FOREIGN KEY (post_id) REFERENCES posts(id)
+    "fk_comments_user" FOREIGN KEY (user_id) REFERENCES users(id)
+Access method: heap
+
+                                                                        Table "public.post_history"
++----------------------+--------------------------+-----------+----------+---------+----------+-------------+--------------+----------------------------------------------+
+|        Column        |           Type           | Collation | Nullable | Default | Storage  | Compression | Stats target |                 Description                  |
++----------------------+--------------------------+-----------+----------+---------+----------+-------------+--------------+----------------------------------------------+
+| id                   | bigint                   |           | not null |         | plain    |             |              |                                              |
+| post_id              | bigint                   |           | not null |         | plain    |             |              |                                              |
+| post_history_type_id | smallint                 |           | not null |         | plain    |             |              |                                              |
+| revision_guid        | uuid                     |           |          |         | plain    |             |              |                                              |
+| creation_date        | timestamp with time zone |           | not null |         | plain    |             |              |                                              |
+| user_id              | bigint                   |           |          |         | plain    |             |              |                                              |
+| user_display_name    | character varying(150)   |           |          |         | extended |             |              | 历史快照，不随 users.display_name 当前值更新 |
+| comment              | text                     |           |          |         | extended |             |              |                                              |
+| text                 | text                     |           |          |         | extended |             |              |                                              |
+| content_license      | character varying(64)    |           |          |         | extended |             |              |                                              |
++----------------------+--------------------------+-----------+----------+---------+----------+-------------+--------------+----------------------------------------------+
+Indexes:
+    "post_history_pkey" PRIMARY KEY, btree (id)
+Foreign-key constraints:
+    "fk_post_history_content_license" FOREIGN KEY (content_license) REFERENCES content_license(code)
+    "fk_post_history_post" FOREIGN KEY (post_id) REFERENCES posts(id)
+    "fk_post_history_type" FOREIGN KEY (post_history_type_id) REFERENCES history_types(id)
+    "fk_post_history_user" FOREIGN KEY (user_id) REFERENCES users(id)
+Access method: heap
+
+                                                     Table "public.post_links"
++-----------------+--------------------------+-----------+----------+---------+---------+-------------+--------------+-------------+
+|     Column      |           Type           | Collation | Nullable | Default | Storage | Compression | Stats target | Description |
++-----------------+--------------------------+-----------+----------+---------+---------+-------------+--------------+-------------+
+| id              | bigint                   |           | not null |         | plain   |             |              |             |
+| post_id         | bigint                   |           | not null |         | plain   |             |              |             |
+| related_post_id | bigint                   |           | not null |         | plain   |             |              |             |
+| link_type_id    | smallint                 |           | not null |         | plain   |             |              |             |
+| creation_date   | timestamp with time zone |           | not null |         | plain   |             |              |             |
++-----------------+--------------------------+-----------+----------+---------+---------+-------------+--------------+-------------+
+Indexes:
+    "post_links_pkey" PRIMARY KEY, btree (id)
+Foreign-key constraints:
+    "fk_post_links_link_type" FOREIGN KEY (link_type_id) REFERENCES link_types(id)
+    "fk_post_links_post" FOREIGN KEY (post_id) REFERENCES posts(id)
+    "fk_post_links_related" FOREIGN KEY (related_post_id) REFERENCES posts(id)
+Access method: heap
+
+--- seed counts ---
++------------+------------+---------------+-----------------+
+| post_types | link_types | history_types | content_license |
++------------+------------+---------------+-----------------+
+|         15 |          2 |            35 |               3 |
++------------+------------+---------------+-----------------+
+(1 row)
+
+--- constraints on content tables ---
++-----------------+----------------------------------+---------+---------------------------------------------------------------------------------------------------------------------------------------------------+
+|   table_name    |             conname              | contype |                                                                    definition                                                                     |
++-----------------+----------------------------------+---------+---------------------------------------------------------------------------------------------------------------------------------------------------+
+| post_types      | post_types_name_not_blank        | c       | CHECK ((length(btrim(name)) > 0))                                                                                                                 |
+| post_types      | post_types_pkey                  | p       | PRIMARY KEY (id)                                                                                                                                  |
+| post_types      | post_types_name_key              | u       | UNIQUE (name)                                                                                                                                     |
+| link_types      | link_types_name_not_blank        | c       | CHECK ((length(btrim(name)) > 0))                                                                                                                 |
+| link_types      | link_types_pkey                  | p       | PRIMARY KEY (id)                                                                                                                                  |
+| link_types      | link_types_name_key              | u       | UNIQUE (name)                                                                                                                                     |
+| history_types   | history_types_name_not_blank     | c       | CHECK ((length(btrim(name)) > 0))                                                                                                                 |
+| history_types   | history_types_pkey               | p       | PRIMARY KEY (id)                                                                                                                                  |
+| history_types   | history_types_name_key           | u       | UNIQUE (name)                                                                                                                                     |
+| content_license | content_license_code_not_blank   | c       | CHECK ((length(btrim((code)::text)) > 0))                                                                                                         |
+| content_license | content_license_pkey             | p       | PRIMARY KEY (code)                                                                                                                                |
+| tags            | tags_count_nonnegative           | c       | CHECK ((count >= 0))                                                                                                                              |
+| tags            | tags_tag_name_trimmed            | c       | CHECK ((((tag_name)::text <> ''::text) AND ((tag_name)::text = btrim((tag_name)::text))))                                                         |
+| tags            | fk_tags_excerpt_post             | f       | FOREIGN KEY (excerpt_post_id) REFERENCES posts(id)                                                                                                |
+| tags            | fk_tags_wiki_post                | f       | FOREIGN KEY (wiki_post_id) REFERENCES posts(id)                                                                                                   |
+| tags            | tags_pkey                        | p       | PRIMARY KEY (id)                                                                                                                                  |
+| tags            | uq_tags_tag_name                 | u       | UNIQUE (tag_name)                                                                                                                                 |
+| post_tag        | fk_post_tag_post                 | f       | FOREIGN KEY (post_id) REFERENCES posts(id)                                                                                                        |
+| post_tag        | fk_post_tag_tag                  | f       | FOREIGN KEY (tag_id) REFERENCES tags(id)                                                                                                          |
+| post_tag        | post_tag_pkey                    | p       | PRIMARY KEY (post_id, tag_id)                                                                                                                     |
+| posts           | chk_posts_accepted_only_question | c       | CHECK (((accepted_answer_id IS NULL) OR (post_type_id = 1)))                                                                                      |
+| posts           | chk_posts_type_parent            | c       | CHECK ((((post_type_id = 1) AND (parent_id IS NULL)) OR ((post_type_id = 2) AND (parent_id IS NOT NULL)) OR (post_type_id <> ALL (ARRAY[1, 2])))) |
+| posts           | fk_posts_accepted_answer         | f       | FOREIGN KEY (accepted_answer_id) REFERENCES posts(id) DEFERRABLE INITIALLY DEFERRED                                                               |
+| posts           | fk_posts_content_license         | f       | FOREIGN KEY (content_license) REFERENCES content_license(code)                                                                                    |
+| posts           | fk_posts_last_editor_user        | f       | FOREIGN KEY (last_editor_user_id) REFERENCES users(id)                                                                                            |
+| posts           | fk_posts_owner_user              | f       | FOREIGN KEY (owner_user_id) REFERENCES users(id)                                                                                                  |
+| posts           | fk_posts_parent                  | f       | FOREIGN KEY (parent_id) REFERENCES posts(id) DEFERRABLE INITIALLY DEFERRED                                                                        |
+| posts           | fk_posts_post_type               | f       | FOREIGN KEY (post_type_id) REFERENCES post_types(id)                                                                                              |
+| posts           | posts_pkey                       | p       | PRIMARY KEY (id)                                                                                                                                  |
+| comments        | fk_comments_content_license      | f       | FOREIGN KEY (content_license) REFERENCES content_license(code)                                                                                    |
+| comments        | fk_comments_post                 | f       | FOREIGN KEY (post_id) REFERENCES posts(id)                                                                                                        |
+| comments        | fk_comments_user                 | f       | FOREIGN KEY (user_id) REFERENCES users(id)                                                                                                        |
+| comments        | comments_pkey                    | p       | PRIMARY KEY (id)                                                                                                                                  |
+| post_history    | fk_post_history_content_license  | f       | FOREIGN KEY (content_license) REFERENCES content_license(code)                                                                                    |
+| post_history    | fk_post_history_post             | f       | FOREIGN KEY (post_id) REFERENCES posts(id)                                                                                                        |
+| post_history    | fk_post_history_type             | f       | FOREIGN KEY (post_history_type_id) REFERENCES history_types(id)                                                                                   |
+| post_history    | fk_post_history_user             | f       | FOREIGN KEY (user_id) REFERENCES users(id)                                                                                                        |
+| post_history    | post_history_pkey                | p       | PRIMARY KEY (id)                                                                                                                                  |
+| post_links      | fk_post_links_link_type          | f       | FOREIGN KEY (link_type_id) REFERENCES link_types(id)                                                                                              |
+| post_links      | fk_post_links_post               | f       | FOREIGN KEY (post_id) REFERENCES posts(id)                                                                                                        |
+| post_links      | fk_post_links_related            | f       | FOREIGN KEY (related_post_id) REFERENCES posts(id)                                                                                                |
+| post_links      | post_links_pkey                  | p       | PRIMARY KEY (id)                                                                                                                                  |
++-----------------+----------------------------------+---------+---------------------------------------------------------------------------------------------------------------------------------------------------+
+(42 rows)
