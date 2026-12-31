@@ -16,7 +16,7 @@
 020_users_review_schema       (B)
 015_content_user_fks          (A；必须在 020 之后)
 030_derived_governance_schema (C)
-040_indexes                   (B5；尚未落地)
+040_indexes                   (B5；已实现，见 docs/performance.md)
 050_views_query               (C, B6)
 060_procedures                (C, B6)
 070_triggers                  (C, B6)
@@ -102,4 +102,4 @@ python etl/import_dump.py --site-dir data/bioacoustics.stackexchange.com --dry-r
 - 本次数据为社区镜像；若换官方 Archive.org 包或站点，需重新核对 Users 字段、`Votes.UserId`、`Votes.PostId` 孤儿与 Tags 编码。
 - `Votes.UserId` 只有 8 行有值，RQ3 的“用户投票行为”很弱（D-017）；报告需注明数据限制。
 - `votes.post_id` 的 242 个历史孤儿保留，`fn_orphan_report` 会持续报告；若要 `VALIDATE CONSTRAINT`，必须先清理/隔离这 242 行。
-- `040_indexes.sql` / 性能测试属于 B5，尚未落地。
+- `040_indexes.sql` 与 4 组 EXPLAIN 对比属于 B5，已完成，见 `docs/performance.md`。

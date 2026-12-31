@@ -28,9 +28,10 @@
 - **B3（020）**：`users`、`badges`、`votes`、`vote_types`、`close_reason_types` 已完成；按 B2 真实字段，不建 `email_hash`/`profile_image_url`/`age`；`users.account_id` 建 UNIQUE。
 - **B4（005 + ETL）**：`sql/005_staging.sql`、`etl/import_dump.py`、`sql/025_votes_post_fk_not_valid.sql` 已完成；真实 bioacoustics 导入 28,294 行、`post_tag` 1,596，重跑不翻倍；见 [`docs/etl.md`](docs/etl.md) 与 [`docs/test-results/b-b4-integration.md`](docs/test-results/b-b4-integration.md)。
   - 当前策略：`votes.post_id` 242 个历史孤儿保留，导入后建 `NOT VALID` 外键；`votes.user_id` 仅 8 行有值。
-- **B5**：`040` 索引与 EXPLAIN 性能——待做。
+- **B5**：`sql/040_indexes.sql` 与 4 组 EXPLAIN 前后对比已完成；见 [`docs/performance.md`](docs/performance.md)。当前站点 1.86k 帖子，绝对耗时在毫秒级；是否补中等站点待小组决定。
 - **B6（050/060/070）**：已由 C 接管并合入 `main`；见 [`docs/planning/b-c-split.md`](docs/planning/b-c-split.md)。
-- **B7/B8**：从零重建、报告 5–8 章、PPT 5/7 页——待做。
+- **B7**：`sql/run_all.sql` 与全新库 `sedb_rebuild_test` 从零重建已验证；见 [`docs/rebuild_log.md`](docs/rebuild_log.md)。
+- **B8**：报告 5–8 章、PPT 5/7 页——待做；C 已提供第 6 章/第 8 页草稿。
 
 ## 当前文档与脚本
 

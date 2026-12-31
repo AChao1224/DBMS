@@ -14,6 +14,8 @@
 | 2026-12-31 | B（AI 辅助） | DeepSeek Harness（deepseek-flash） | 合并 A/C 分支并处理冲突 | 用户确认“可以合并”、“接着做吧” | 合并提交 `f51ed5a`（C B6）、`c8071a0`（A）；`sql/050` 移除 `favorite_count`；B6/A 决策同步 | 已采纳 | 自动化：`run_c_local.sh` 在 PG16 通过（security + B6）；A 的 010/015 已合入 | A 的新决策重编号为 D-022～D-028；B/C 的 D-016～D-021 保留 |
 | 2026-12-31 | B（AI 辅助） | DeepSeek Harness（deepseek-flash） | B3/B4：020 用户域、005 staging、真实 ETL | “接着做吧” | `sql/020_users_review_schema.sql`、`sql/005_staging.sql`、`sql/025_votes_post_fk_not_valid.sql`、`etl/import_dump.py`、`docs/etl.md`、`tests/verify_counts.sql`、`tests/verify_constraints.sql`、`docs/test-results/b-b4-integration.md` | 已采纳（本地真实数据验证） | 自动化：PG16 建库 005→010→020→015→030→050→060→070→080；真实 bioacoustics 导入 28,294 行、post_tag 1,596、重跑不翻倍；security。RQ1–RQ3 与 web smoke 通过 | `votes.post_id` 242 个历史孤儿保留 + NOT VALID FK；`votes.user_id` 仅 8 行有值；D-018 已更新 |
 
+| 2026-12-31 | B（AI 辅助） | DeepSeek Harness（deepseek-flash） | B5/B7：索引性能、run_all、从零重建 | “接着做吧” | `sql/040_indexes.sql`、`docs/performance.md`、`sql/run_all.sql`、`docs/rebuild_log.md` | 已采纳（本地真实数据验证） | 自动化：4 组 EXPLAIN 前后对比；全新 `sedb_rebuild_test` 从 `run_all` 建库并导入 28,294 行；counts/constraints/security/web 通过 | `votes.post_id` 242 孤儿保留；当前站点小，性能结论仅作样本 |
+
 ## 人工复核清单（B 成员填写）
 
 - [ ] 是否接受 PostgreSQL 16.10 便携版 + 数据目录 `D:/pgdata/sedb` 的环境方案；是否需要升级 Python 3.13？
