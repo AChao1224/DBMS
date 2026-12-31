@@ -23,6 +23,10 @@
 | D-014 | 2026-12-31 | **Tags 编码差异（真实数据新发现）** | 2026-03-31 社区镜像实测：`Posts.Tags` 为 `<tag1><tag2>`（583/583 个带 Tags 的帖子），旧文档/旧 dump 为 `tag1|tag2`。**A 的数据字典/ER 与 B 的 `post_tag` 拆分/导入器必须同时兼容两种格式**；C1 工具已修正并支持两种格式 | 需立即同步 A/B | `docs/data.md`、`docs/profiling/*`、B 的 ETL / 拆分逻辑 |
 | D-015 | 2026-12-31 | 数据来源与版本 | 因本机无法访问 archive.org / huggingface.co，改用 `hf-mirror.com` 上的 `flymin/stackexchange_20260331` 社区镜像（非官方 Archive.org 原包；README 称其为官方 archive.org release 的非官方替代，数据截至 2026-03-31）；站点 `bioacoustics.stackexchange.com` 作为开发/验证用样本；原始数据不入 Git，见 `docs/data.md` | C1 已使用；最终站点/版本与是否必须官方包待小组确认 | 报告范围与数据来源章节、B 的导入范围 |
 
+| D-016 | 2026-12-31 | Users 实际字段与审计触发器（B2） | 真实 `Users.xml` 字段：Id、Reputation、CreationDate、DisplayName、LastAccessDate、Views、UpVotes、DownVotes、AccountId、AboutMe、Location、WebsiteUrl；无 EmailHash/ProfileImageUrl/Age。`users.account_id` 3,874 个值、无重复、无空值、可建 UK；`Id=-1`/`AccountId=-1` 为 Community。C 的 `trg_users_audit` 的 `UPDATE OF` 与触发器体引用 email_hash/profile_image_url，必须删除或改为实际列；`v_users_public` 当前只选公开列 | B 已发现；待 A/C 确认并修改 080 | `sql/020`、`080`、`docs/security.md`、`docs/decisions.md`、`docs/profiling/user_interaction.md` |
+| D-017 | 2026-12-31 | Votes.UserId 稀疏（B2） | `Votes.xml` 11,069 行中仅 8 行有 `UserId`（6 个 BountyStart、2 个 Favorite），其余 11,061 行为 NULL；`BountyAmount` 9 行（50×8、25×1）。`votes.user_id` 可建可空 FK；C 的 `user_activity_summary.vote_given_count` 与 RQ3 用户投票行为会非常弱，需调整 RQ3 口径或改用含 UserId 的官方 dump | B 已发现；待 A/C 确认 | `050/060/080`、`analysis/RQ3`、`docs/analysis_results.md` |
+| D-018 | 2026-12-31 | Votes.PostId 孤儿与候选唯一键（B2） | `Votes.PostId` 有 242 行（2.2%）不在 `Posts.xml`（DownMod 117、Deletion 63、ApprovedByCommunity 24、UpMod 21、Spam 11、Offensive 4、Undeletion 1、Accepted 1）；需在隔离/置 NULL/保留+NOT VALID/弱引用中定策略。`badges(user_id,name,date)` 19 组/49 行重复，不建 UK；`votes(post_id,user_id,vote_type_id)` 8 行非空无重复但不可作业务 UK；`badges.user_id`/`votes.user_id` 孤儿 0 | B 已发现；孤儿策略待 A/B 定 | `sql/020`、`sql/040`、ETL、`tests/verify_*`、`docs/profiling/user_interaction.md` |
+
 ## 待跟进
 
 1. A/B 确认 D-001、D-003、D-004、D-006、D-010，并由 A 决定是否把 22 张基线、6 视图等口径改入两份 docx 与生成脚本（评审第 8 节）。

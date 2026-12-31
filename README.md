@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 阶段：T6 环境与数据准备完成；C 的 `c-deliver` 分支已合入 `main`（C1–C5 初版）；下一阶段为 T-5 数据剖析与 A/B 联调。
+- 阶段：T6 环境与数据准备完成；B2（T5）用户互动域剖析已完成；C 的 `c-deliver` 分支已合入 `main`（C1–C5 初版）；下一阶段为 B 的 B4 导入器与 A/B 联调。
 - 计划规模：**22 张基线**（8 张核心 XML 表 + `post_tag` + `content_license` + 5 张种子化查找表 + 7 张派生/治理表）；审核/公告 5 张作为可选扩展，文件存在时到 27 张。C 已按 22 张基线实现；A 的总体方案 / 生成脚本口径待同步。评审见 [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md) 与 [`docs/decisions.md`](docs/decisions.md)。
 - 三人分工：A 建模与需求、B 物理实现与性能、C 数据治理与交付；每人一块领域表组 + 一件跨领域任务。
 
@@ -18,6 +18,14 @@
 - PostgreSQL 16.10 便携版已初始化，数据目录 `D:/pgdata/sedb`，端口 5432，空库 `sedb`；`COPY` 与 `psycopg` 连接已验证。
 - 当前数据：`bioacoustics.stackexchange.com`，2026-03-31 社区镜像（`flymin/stackexchange_20260331`）；压缩包 1.81 MiB，SHA256 已核对，解压后 8 个核心 XML + `license.txt` + `sede-and-data-dump-schema.md`，无查找表/审核公告 XML。
 - 该站点约 1.86k 帖子，适合流程验证和 C1 剖析；B5 的性能对比数据量偏小，是否换中等站点或写成“样本案例分析”待小组决定。
+
+## B 任务进度
+
+- **B1（T6）**：环境、目录骨架、ETL CLI 骨架、空库/COPY/psycopg 验证——已完成；见 [`docs/env.md`](docs/env.md)。
+- **B2（T5）**：`Users` / `Badges` / `Votes` 剖析——已完成；见 [`docs/profiling/user_interaction.md`](docs/profiling/user_interaction.md)，工具 [`tools/profile_b_inputs.py`](tools/profile_b_inputs.py)。
+  - 关键发现：`Users` 实际没有 `EmailHash`/`ProfileImageUrl`/`Age`；`account_id` 3,874 个值无重复；`badges.user_id` 孤儿 0；`votes.post_id` 孤儿 242；`votes.user_id` 只有 8 行有值；`(userId,name,date)` 不是唯一键。
+  - 相关决策：D-016～D-018（待 A/C 确认）。
+- **B3/B4**：`020` 用户域 DDL、`005` staging、ETL 导入器——待做。
 
 ## 当前文档与脚本
 
