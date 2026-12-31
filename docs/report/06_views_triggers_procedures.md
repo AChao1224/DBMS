@@ -45,7 +45,7 @@
 | `sp_refresh_tag_stats()` | 过程 | 以 `tags` 为左表，按 `post_tag × posts` 聚合，upsert `tag_stats`；**不写生成列 `avg_score`** | 重复调用结果一致 |
 | `sp_refresh_tag_cooccurrence()` | 过程 | `DELETE` 后按 `post_tag` 自连接（`tag_a_id < tag_b_id`）全量重建 | 重复调用结果一致 |
 | `sp_refresh_user_activity()` | 过程 | 以 `users` 为左表（含零活跃用户），聚合 posts/comments/votes/badges 后 upsert | 重复调用结果一致 |
-| `sp_run_analysis(p_job_name, p_rq_code, p_params)` | 过程 | 创建 `analysis_job`（`requested_by = session_user`）→ 执行代表性分析 → 写 `analysis_result` → 更新状态；RQ1 存共现对 TopN、RQ2 存回答数分桶、RQ3 存按注册年份平均贡献；ADHOC 只建任务 | 参数错误等异常：任务保留为 `failed` + `error_message`，无结果行 |
+| `sp_run_analysis(p_job_name, p_rq_code, p_params)` | 过程 | 创建 `analysis_job`（`requested_by = session_user`）→ 执行代表性分析 → 写 `analysis_result` → 更新状态；RQ1 存共现对 TopN、RQ2 存回答数分桶、RQ3 存按注册年份平均贡献；ADHOC 只建任务 | 任务创建后的执行异常（如参数 JSON 类型错误）：任务保留为 `failed` + `error_message`，无结果行；非法 `p_rq_code` 或空 `p_job_name` 在创建前被 CHECK 拒绝，不产生任务 |
 | `fn_orphan_report()` | 函数 | 返回 `(source_table, source_column, orphan_rows)`，按隐含外键统计 17 项孤儿引用（如 `votes.post_id → posts`、`posts.owner_user_id → users` 等） | 只读；供 ETL / 质检调用 |
 
 要点：
