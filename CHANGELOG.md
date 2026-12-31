@@ -4,9 +4,41 @@
 
 维护约定：每次提交 / 合并后在**顶部**新增对应分支 / 日期的条目，注明类型（新增 / 变更 / 修复 / 文档 / 数据）与提交短哈希；不要只写“update”。
 
-## 2026-12-31 — `c-deliver`（C 任务实现，未合入 `main`）
+## 2026-12-31 — `main`（B T6 环境、数据校验与合并 `c-deliver`）
 
-包含提交：`1c5f4c1`（C 任务实现）、`a552696`（真实 dump 剖析与 Tags 格式适配）、`2284eb3`（更新日志），以及本次补充“对 A/B 需求清单”的提交。
+包含提交：`5eff84a`（B T6 环境与 ETL 骨架）、`e1a1ca3`（bioacoustics 数据校验与 T6 记录）、`af64f5c`（合并 `c-deliver`）、`a9a58e9`（PostgreSQL 16 集成验证记录）。`b-deliver` 分支指向 `e1a1ca3`，已包含在 `main` 中。
+
+### 新增
+
+- **B1 环境（T6）**：PostgreSQL 16.10 便携版（`D:/tools/postgresql-16.10/pgsql`，数据目录 `D:/pgdata/sedb`，端口 5432，数据库/用户 `sedb`，UTF8，Asia/Shanghai）；Python 3.12.10；lxml 6.1.0、psycopg 3.3.11、Flask 3.1.3；`7zr` 26.04。空库可连，`COPY` 临时表 2 行和 psycopg 连接查询已验证；Docker 因服务无法启动未使用。
+- **ETL 骨架**：`etl/import_dump.py` 实现 `--help`、`--version`、`--site-dir`、`--dsn`、`--batch-size`、`--dry-run`、`--files`、`--log-level`；`--dry-run` 检查核心 8 文件与可选查找/审核文件，不连库。实际流式解析/COPY/幂等导入留给 T-3（B4）。
+- **环境与目录记录**：`docs/env.md`、`docs/data.md`、`requirements.txt`、`requirements-dev.txt`、`.env.example`、`sql/README.md`、`tests/README.md`。
+- **集成验证记录**：`docs/test-results/b-t6-pg16-integration.md`。
+- **数据**：下载并校验 `bioacoustics.stackexchange.com`（2026-03-31 社区镜像，`flymin/stackexchange_20260331`）压缩包 1,893,635 字节，SHA-256 `8cfd761b…57000` 与 C 的记录一致；解压得到 8 个核心 XML + `license.txt` + `sede-and-data-dump-schema.md`，无查找表/审核公告 XML。行数：Posts 1,859、Users 3,874、Comments 1,700、Votes 11,069、Badges 4,786、PostHistory 4,688、PostLinks 112、Tags 206；`Posts.Tags` 为 `<tag1><tag2>`（583/583）。原始数据在本地 `data/`，不入 Git。
+
+### 变更
+
+- **合并 `c-deliver`**：`af64f5c` 将 C 的 C1–C5、`docs/decisions.md`、`CHANGELOG.md`、`tests/fixtures/`、`tools/`、`web/`、`analysis/` 合入 `main`；冲突仅 `README.md`、`docs/data.md`。
+- **README**：保留 C 的 C1–C5 实现表，同时并入 B 的 T6 环境、数据与验证段落；`docs/data.md` 采用 C 的详细记录并补充 B 的 T6 复核和 22 张基线结论。
+- **CHANGELOG**：本条目；C 的 `c-deliver` 条目状态更新为“已合入 `main`”。
+
+### 验证
+
+- `python etl/import_dump.py --help`、`--dry-run` 通过；`--dry-run` 对 bioacoustics 确认 8 个核心 XML 齐全。
+- `bash tests/fixtures/run_c_local.sh sedb_c_test` 在 Windows PostgreSQL 16.10 上 **exit 0**：`030`、`080`、安全测试 `ALL SECURITY TESTS PASSED`、RQ1–RQ3 均返回结果；测试库 `sedb_c_test` 使用合成夹具，主库 `sedb` 仍为空。
+- 测试过程创建了集群级角色 `db_owner`、`etl_writer`、`analyst_ro`、`web_ro`、`auditor`（`080` 使用 `IF NOT EXISTS`，可复用）。
+
+### 已知限制 / 待办
+
+- 本机未安装 Python 3.13，当前使用 3.12.10；当前脚本不依赖 3.13 专用特性，若课程强制 3.13 需升级并复跑。
+- 当前站点 bioacoustics 只有约 1.86k 帖子；B5 的 3 组 EXPLAIN 对比可能数据量不足，是否换中等站点或写成“样本案例分析”待小组决定。
+- 数据来自 `hf-mirror.com` 的社区镜像而非 Archive.org 官方原包；正式验收若要求官方包，需重新下载并核对 SHA256、文件清单与 Tags 编码。
+- A 的正式 `010` 与 B 的正式 `020/050/060/070` 尚未落地；C 的 `030/080` 目前只在占位夹具上联调，真实 bioacoustics 入库、刷新、RQ 和前端冒烟待 B4 完成后重跑。
+- `b-deliver` 分支保留在远端，内容已包含在 `main`；如不需要可按团队约定删除。
+
+## 2026-12-31 — `c-deliver`（C 任务实现，已合入 `main`）
+
+包含提交：`1c5f4c1`（C 任务实现）、`a552696`（真实 dump 剖析与 Tags 格式适配）、`2284eb3`（更新日志），以及本次补充“对 A/B 需求清单”的提交。合入提交：`af64f5c`；B 已在 Windows PostgreSQL 16.10 上用合成夹具复跑通过（见上方 B T6 条目）。
 
 ### 新增
 
@@ -44,7 +76,7 @@
 ### 已知限制 / 待办
 
 - A/B 侧正式 `010/020/050/060/070` 尚未合入；C 的本地验证使用占位夹具（合成数据），不是真实入库结果。
-- C3 的真实 RQ 结果、C5 的真实页面数据待 B 的 ETL 将 bioacoustics 数据导入 A/B 正式表结构后重跑；本地 PG 为 14.25，合并前需在 PostgreSQL 16 复跑。
+- C3 的真实 RQ 结果、C5 的真实页面数据待 B 的 ETL 将 bioacoustics 数据导入 A/B 正式表结构后重跑；B 已在 Windows PostgreSQL 16.10 上用合成夹具复跑 C 的联调脚本（见上方 B T6 条目），正式 A/B 脚本 + 真实数据仍需复跑。
 - 两份 Word 方案 / 生成脚本中仍保留“27 张表”的旧口径；按评审建议更新为 22 张基线需 A/B 确认后统一修改（不要直接改 docx）。
 - 是否必须使用官方 Archive.org 原包、以及最终采用哪个站点，需小组 / 教师确认。
 
@@ -74,13 +106,13 @@
   - 提供 `docs/etl.md` 的可复现命令（C 可按它复跑）。
 - [ ] **REQ-B6（P1）**：`sql/040_indexes.sql` 不重复创建 C 在 `030` 已建的局部索引（D-009：`tag_cooccurrence_tag_b_idx`、`import_batch_started_idx`、`import_batch_name_started_idx`、`analysis_job_rq_created_idx`、`audit_log_occurred_idx`）；核心表索引按评审 §6 补齐；导入真实数据后执行刷新过程，并帮助 C 产出真实的 RQ 结果与前端数据。
 - [ ] **REQ-B7（P1）**：种子 `vote_types`（覆盖实测 12 个 ID）与 `close_reason_types`（是否保留请与 A/C 确认）；`fn_orphan_report` 若最终保留请提供；与 A 共同确认 `Users` 字段 / 敏感列（如 `age`）并同步 `080`。
-- [ ] **REQ-B8（P1）**：在 A/B 正式脚本落地后，把 `stg_*` 表名、`import_batch` 的写入方式、`sp_*` 实际签名、`run_all.sql` 顺序发到分支 / PR，供 C 更新 `080`、`analysis` 与前端联调；使用 PostgreSQL 16 从零复跑 `tests/security_tests.sql` 与 `tests/smoke_web.py`（当前仅在 PG14 合成夹具验证过）。
+- [ ] **REQ-B8（P1）**：在 A/B 正式脚本落地后，把 `stg_*` 表名、`import_batch` 的写入方式、`sp_*` 实际签名、`run_all.sql` 顺序发到分支 / PR，供 C 更新 `080`、`analysis` 与前端联调；使用 PostgreSQL 16 从零复跑 `tests/security_tests.sql` 与 `tests/smoke_web.py`（合成夹具已在 Windows PG16 复跑；正式 A/B 脚本 + 真实数据仍需复跑）。
 
 #### 共同 / 待小组确认
 
 - [ ] 确认 D-001（22 张基线）、D-003（`web_ro` 方案 A）、D-004（新增 `v_audit_public`，视图总账 6）、D-006（RQ 是否重新分工）、D-010（B 过程 `SECURITY DEFINER`）、D-014（Tags 双格式）、D-015（社区镜像 / 官方 Archive.org 原包）。
 - [ ] 确认 `close_reason_types` 与 `fn_orphan_report` 的去留；确认最终使用哪个站点 / 版本；若必须官方 Archive.org 原包，获取后重跑 `tools/profile_c_inputs.py` 并核对 Tags 编码与文件清单。
-- [ ] 合入顺序：A/B 正式脚本 + C 的 `c-deliver`（PR）汇合 → PostgreSQL 16 从空库跑 `run_all.sql` → 导入真实数据 → 刷新 → 安全测试 → RQ → 前端冒烟 → 更新 CHANGELOG / decisions / README → 合入 `main`；C3 / C5 的真实结果由 C 在导入后回填。
+- [ ] 合入顺序：C 的 `c-deliver` 已合入 `main`；待 A/B 正式脚本落地 → PostgreSQL 16 从空库跑 `run_all.sql` → 导入真实数据 → 刷新 → 安全测试 → RQ → 前端冒烟 → 更新 CHANGELOG / decisions / README；C3 / C5 的真实结果由 C 在导入后回填。
 
 ## 2026-12-31 — `main`
 
