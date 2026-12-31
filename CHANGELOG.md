@@ -4,6 +4,15 @@
 
 维护约定：每次提交 / 合并后在**顶部**新增对应分支 / 日期的条目，注明类型（新增 / 变更 / 修复 / 文档 / 数据）与提交短哈希；不要只写“update”。
 
+## 2026-12-31 — `main`（B6 兼容 A 的真实字段）
+
+包含提交：`5c169c1`（移除 `favorite_count` 依赖）。
+
+### 修复
+
+- A 的 `sql/010_content_schema.sql` 按真实 XML 不建 `posts.favorite_count`（A 的 D-017）；C 的 `050` 的 `v_question_detail` 原先引用了该列，正式联调会失败。已从视图、视图列说明、夹具与测试 README 中移除。
+- 同步更新 `CHANGELOG` 的依赖清单；B6 测试在 PostgreSQL 16 上重新执行通过（`ALL SECURITY TESTS PASSED` / `ALL B6 TESTS PASSED`）。
+
 ## 2026-12-31 — `main`（合并 `c-b6`，并在 PostgreSQL 16 上复跑）
 
 包含提交：`438cf8c`（C 接管 B6）、`f51ed5a`（合并提交）。
