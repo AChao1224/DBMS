@@ -103,4 +103,4 @@ Tags 是单列多值；拆 `post_tag` 满足 1NF，支持标签反查/共现。�
 
 - 22 张基线的表名、PK、核心 FK/基数已确定；可选 5 表单独标注。
 - A2 的真实剖面对 ER 的修正：PostTypes 5 个实际值、Tags angle 编码、Users 含 -1、Users 无 EmailHash/ProfileImageUrl、Posts 无 FavoriteCount、Tags 无 IsModeratorOnly/IsRequired、RevisionGUID 不唯一。
-- **G1 待 B/C 评审**：B 的 020 与 B2 剖析尚未提供；C 的 030/080 接口已初步复核但 080 依赖 users 实际列冲突。评审通过前，不把本稿称为“冻结”；之后的结构变更记录在 `docs/decisions.md`。
+- **G1 待 B/C 评审**：B2 剖析已提供（`origin/main`，本分支未合并），B 的 020 尚未提供；C 的 030/080 接口已复核，`c-b6` 的 080 已按 B2 删除不存在的 `email_hash`/`profile_image_url` 审计引用。C 的 B6 `050` 仍有一个 `posts.favorite_count` 引用（D-028），需 C 删除。评审通过前，不把本稿称为“冻结”；之后的结构变更记录在 `docs/decisions.md`。

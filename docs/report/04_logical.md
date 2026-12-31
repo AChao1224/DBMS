@@ -86,7 +86,7 @@ post_tag(post_id, tag_id)
 
 - `Posts.FavoriteCount`、`Posts.DeletionDate`、`Tags.IsModeratorOnly`、`Tags.IsRequired` 不在本 dump，010 不建列。官方文档不能覆盖实际 XML。
 - `Comments.UserDisplayName` 实际存在，必须保留；C 的联调夹具省略它，正式结构以 010 为准。
-- 以上均记录为 D-017；C 的夹具只是占位，不得当作正式模式。
+- 以上均记录为 D-023；C 的 `c_base_stub` 只是占位，不得当作正式模式。C 的 B6 `050` 仍选择 `posts.favorite_count`，C 需删除（D-028）。
 
 ## 4.3 规范化论证（1NF / 2NF / 3NF / BCNF）
 
@@ -160,15 +160,17 @@ post_tag(post_id, tag_id)
 ## 4.6 与 B/C 的接口与当前验证
 
 - 010 空库执行成功（A 的 PG16 测试）；10 张表、种子 15/2/35/3；`\d+` 与约束清单已留档（`docs/test-results/a-content-schema-pg16.txt`）。
-- 015 在 users 缺失时显式报错，在 users 存在后建立 4 个内容→users 外键；`run_all.sql` 需采用 `005→010→020→015→030`（D-016）。
+- 015 在 users 缺失时显式报错，在 users 存在后建立 4 个内容→users 外键；`run_all.sql` 需采用 `005→010→020→015→030`（D-022）。
 - 约束测试 12 个负例全部被拒（`docs/test-results/a-content-constraint-tests-pg16.txt`）；自引用可延迟、问题/回答 CHECK、标签 UK、许可 FK、post_tag PK、users FK 均按预期。
-- C 的 030 在 A 的 010 + users 占位后创建成功（`docs/test-results/a-c030-compat-pg16.txt`）；C 的 080 需 B 的 020/视图/过程与实际 users 列冲突解决后再跑。
-- B 的 020/040/050/060/070 未合入，A 的复核状态见 `docs/reviews.md`。
+- C 的 030 在 A 的 010 + users 占位后创建成功（`docs/test-results/a-c030-compat-pg16.txt`）；C 的 080 在 `c-b6` 已按 B2 删除不存在的 `email_hash`/`profile_image_url` 引用（D-008/D-016），main 需带上。
+- C 的 B6 `050`（`c-b6`）与 A 的 010 做接口检查：原版因 `q.favorite_count` 报错；仅删该列后 4 个视图全部创建成功（`docs/test-results/a-b6-050-interface-check.md`）。C 需删除该列（D-028）。
+- B 的 020/040/ETL 未合入；C 的 050/060/070 在 `c-b6`，A 的复核状态见 `docs/reviews.md`。
 
 ## 4.7 未决问题（不伪造完成）
 
-1. B 的 020 表级字典与 B2 剖析；`users` 实际列与 C 的 080 的 `email_hash`/`profile_image_url` 冲突。
-2. `close_reason_types` 去留；若删除，22 口径变 21，需同步 README/报告/验收。
-3. D-006 RQ1/RQ2 是否移交给 A/B；A 未擅自搬动 C 的 SQL。
-4. 是否使用 Archive.org 官方原包；当前为社区镜像。
-5. 全部对象在 B 的 PG16 环境从零复跑（G4）尚未进行；A 只在本地 PG16 容器验证 A 的内容域与 C 的 030 接口。
+1. B 的 020 表级字典（B2 已提供实际字段；`votes.post_id` 242 孤儿需要策略）；C 的 080 在 c-b6 已修正 users 列，main 合并需带上。
+2. C 的 B6 050 需删除 `posts.favorite_count`（D-028）；否则无法在 A 的 010 上创建视图。
+3. `close_reason_types` 去留；若删除，22 口径变 21，需同步 README/报告/验收。
+4. D-006 RQ1/RQ2 是否移交给 A/B；A 未擅自搬动 C 的 SQL。
+5. 是否使用 Archive.org 官方原包；当前为社区镜像。
+6. 全部对象在 B 的 PG16 环境从零复跑（G4）尚未进行；A 只在本地 PG16 容器验证 A 的内容域、C 的 030 与 B6 050（临时去 favorite_count 的接口检查）。

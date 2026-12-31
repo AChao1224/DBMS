@@ -15,6 +15,7 @@
 | A-06 | 2026-12-31 | DeepSeek Harness / deepseek-flash | 写逻辑设计章节与全库字典汇总，给出 B 的索引建议 | 规范化 1NF–BCNF + 受控冗余；索引建议以 RQ/查询为依据；不越权写 B/C 的 DDL | `docs/report/04_logical.md`、`docs/data_dictionary.md` | 初稿；部分采纳 | 与 C 的 030 做接口兼容性测试；B 的 020/040/060/070 未交付，无法复核 |
 | A-07 | 2026-12-31 | DeepSeek Harness / deepseek-flash | 复核 C 的 `c-deliver` 030/080，检查接口/列/权限冲突 | 只读复核；列出通过项与阻塞；不修改 C 的文件 | `docs/reviews.md`、`docs/test-results/a-c030-compat-pg16.txt` | 部分采纳 | 030 兼容性测试通过；080 因 B 的 020 与实际 users 列冲突未通过；C/B 需处理 D-008 |
 | A-08 | 2026-12-31 | DeepSeek Harness / deepseek-flash | 整理 A 的交付说明与后续集成步骤 | 给其他组员一份“我做了什么/怎么验证/还差什么”的交接文件 | `docs/handoff/A-deliver.md` | 初稿 | 以本分支实际文件为准；git 提交前复核 |
+| A-09 | 2026-12-31 | DeepSeek Harness / deepseek-flash | 读取远端新增的 B2 剖析、C 的 c-b6（B6 050/060/070/080），更新 A 的复核/决策/交接 | 核对 A 的 010 与 B2/C B6 的接口；发现 B6 050 依赖 `posts.favorite_count`；确认 c-b6 已按 B2 修正 users 审计列 | `docs/reviews.md`、`docs/decisions.md`、`docs/handoff/A-deliver.md`、`docs/test-results/a-b6-050-interface-check.md` | 部分采纳：A 依据 A2/B2 做接口复核，未修改 C 的 B6 文件 | A 在 PG16 上验证：原版 050 报 favorite_count 不存在；临时删该列后 4 视图创建成功；B2/C B6 的完整正式联调仍需 B 的 020 与真实数据 |
 
 ## 附：人工核验点（提交前请 A/B/C 逐项确认）
 

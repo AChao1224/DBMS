@@ -78,6 +78,7 @@
 - 输入：`users(creation_date, reputation)`、`posts(owner_user_id, post_type_id, creation_date)`、`comments(user_id)`、`badges(user_id)`、`votes(user_id)`、`post_history(user_id)`，以及 `user_activity_summary`。
 - 输出：按注册年份/声望/徽章分段的用户数、人均问题/回答/评论/徽章/投票；只输出公开字段。
 - 口径：以 users 左连接，保留零活跃用户；不用源计数字段代替聚合；敏感字段只用 `v_users_public`。
+- 数据限制（B2）：Votes 11,069 行中仅 8 行有 `user_id`（6 BountyStart、2 Favorite），其余 11,061 行为 NULL；RQ3 主指标用注册年份/声望/徽章、问题/回答/评论，`vote_given_count` 只作最小口径并在报告中注明（D-017）。
 - 验收：`analysis/RQ3_user_growth.sql`（C 已实现）。
 
 ## 1.7 业务规则
@@ -91,13 +92,13 @@
 | BR-05 | `owner_display_name` / `user_display_name` 是历史快照 | 字典；触发器/ETL |
 | BR-06 | 许可：`content_license` 覆盖 posts/comments/post_history；PostHistory 缺失按 NULL；保留 CC BY-SA 归属 | A 的 010；C 的视图/前端 |
 | BR-07 | 审核/公告文件存在才建 5 表；当前不建空表，22 张基线 | 字典/ER；B 的可选扩展 |
-| BR-08 | 隐私最小化：users 敏感字段不进入只读前端；研究输出聚合/公开字段 | C 的 080/安全测试 |
+| BR-08 | 隐私最小化：users 敏感字段不进入只读前端；研究输出聚合/公开字段；真实 Users 无 `email_hash`/`profile_image_url`，不造空列 | C 的 080/安全测试（c-b6 已按 B2 修正） |
 
 ## 1.8 追溯与假设
 
 - 需求到表/列的追溯矩阵见 `docs/requirements.md` §7；A 域字段映射见 `docs/data_dictionary_content.md`，全库索引见 `docs/data_dictionary.md`。
 - 当前采用 **22 张基线**；若课程要求 27 张且能提供审核公告 XML，按 BR-07 扩展。
-- **脚本顺序假设**：任务书要求 005→010→020→030，但 010 的 4 个 users 外键与 B 的 020 存在先后冲突。A 把跨域外键放到 020 之后的 `015_content_user_fks.sql`，建议 `run_all.sql` 采用 `005→010→020→015→030→...`；此点待 B/C 确认（D-016）。
-- **数据列假设**：真实 Posts 无 FavoriteCount/DeletionDate，Tags 无 IsModeratorOnly/IsRequired；正式 010 不建这些列。**Users.xml 没有 EmailHash/ProfileImageUrl**，与 C 的 080 冲突，待 B/C 决定（D-008/D-017）。
+- **脚本顺序假设**：任务书要求 005→010→020→030，但 010 的 4 个 users 外键与 B 的 020 存在先后冲突。A 把跨域外键放到 020 之后的 `015_content_user_fks.sql`，建议 `run_all.sql` 采用 `005→010→020→015→030→...`；此点待 B/C 确认（D-022）。
+- **数据列假设**：真实 Posts 无 FavoriteCount/DeletionDate，Tags 无 IsModeratorOnly/IsRequired；正式 010 不建这些列。**Users.xml 实际无 EmailHash/ProfileImageUrl/Age**；C 的 080 已在 c-b6 按 B2 修正（D-008/D-016），main 合并需带上。C 的 B6 050 仍有一处 `q.favorite_count` 引用，待 C 从视图删除（D-023/D-028）。
 - **站点假设**：当前为社区镜像；如必须使用 Archive.org 官方原包，需重跑 A2/C1（D-015）。
 - B/C 对本章的评审尚未闭合；本报告稿不伪造“已通过”。

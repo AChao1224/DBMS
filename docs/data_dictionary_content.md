@@ -204,6 +204,6 @@
 ## 12 未决与依赖
 
 1. B 的 `020` 尚未合入；以上 4 个 users 外键的参数/顺序需 B 在 `run_all.sql` 落实。
-2. B 的 `users` 是否保留 `Id=-1` 的哨兵行；C 的 `080` 还需 `users` 的敏感列（`about_me`、`location`、`website_url`、`email_hash`、`profile_image_url`、`last_access_date`）——本 dump 的 `Users.xml` 实际没有 `EmailHash`/`ProfileImageUrl` 属性，且 `AccountId` 存在。这个“安全脚本需要的列 vs 实际 dump 没有的列”的冲突需 B/C 记录到 `docs/decisions.md`，A 不擅自为 B 加列。
+2. B 的 `users` 是否保留 `Id=-1` 的哨兵行（B2 确认 Users 含 Community `Id=-1`）；C 的 `080` 原 `trg_users_audit`/`UPDATE OF` 引用本 dump 没有的 `EmailHash`/`ProfileImageUrl`——B2/A2 均确认实际 12 列无这两列，C 已在 `c-b6` 删除；main 合并需带上（D-008/D-016）。A 不为 B 造假列；B 的 020 按 B2 实际字段落地。
 3. 若使用官方 Archive.org 原包或换站点，需重跑 A2，确认枚举值、Tags 格式、ContentLicense 与 Users 列，再同步本字典/010。
 4. 规范化的文字论证见 `docs/design_notes.md` 第 5 节。

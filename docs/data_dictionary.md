@@ -4,7 +4,7 @@
 - 结构口径：**22 张基线**（A 内容域 10 + B 用户互动域 5 + C 派生/治理域 7）；审核/公告 5 张为可选扩展，文件存在时到 27 张
 - A 域逐列明细：[`docs/data_dictionary_content.md`](data_dictionary_content.md)
 - 数据版本与行数：`docs/data.md`、`docs/profiling/content.md`
-- 状态：**A 的 10 表逐列完成**；C 的 7 表按 `c-deliver` 的 `sql/030_derived_governance_schema.sql` 汇总（已初步复核）；B 的 5 表待 B 的 `020_users_review_schema.sql` 与 B2 剖析合入后补齐（不伪造）
+- 状态：**A 的 10 表逐列完成**；C 的 7 表按 `030` 汇总（A 已复核）；B 的 5 表已有 **B2 剖析**（`origin/main` 的 `docs/profiling/user_interaction.md`），但 B 的 `020_users_review_schema.sql` 尚未交付，故表级字段仍是待 020 定稿的草案（不伪造最终约束）
 
 ## 1 表清单与字典状态
 
@@ -20,7 +20,7 @@
 | A | `link_types` | 实测枚举 + schema 种子 | 一类型一行 | `id` | 逐列完成 | A |
 | A | `history_types` | 实测枚举 + schema 种子 | 一类型一行 | `id` | 逐列完成 | A |
 | A | `content_license` | 三表许可去重 + schema | 一许可码一行 | `code` | 逐列完成 | A |
-| B | `users` | `Users.xml` | 一用户一行（含 -1 哨兵） | `id` | **待 B 的 020 + B2** | B |
+| B | `users` | `Users.xml` | 一用户一行（含 -1 哨兵） | `id` | **B2 已有；待 B 的 020/表级字典定稿** | B |
 | B | `badges` | `Badges.xml` | 一徽章一行 | `id` | 待 B | B |
 | B | `votes` | `Votes.xml` | 一票一行 | `id` | 待 B | B |
 | B | `vote_types` | 实测枚举 + schema 种子 | 一类型一行 | `id` | 待 B；枚举覆盖见 C1 | B |
@@ -52,17 +52,17 @@ A 的 10 张表共 59 个目标列；逐列的“源属性→目标列→类型�
 
 | 表 | 粒度 | 计划 PK | 主要来源 | 已知接口/约束 |
 |---|---|---|---|---|
-| `users` | 一用户一行 | `id` | `Users.xml` | 含 `Id=-1` 哨兵；C 的 `v_users_public` / `trg_users_audit` 依赖 `display_name, reputation, creation_date, views, up_votes, down_votes, about_me, location, website_url, email_hash, profile_image_url, last_access_date` 等列 |
-| `badges` | 一徽章一行 | `id` | `Badges.xml` | `user_id → users.id`；C/RQ3 依赖 |
-| `votes` | 一票一行 | `id` | `Votes.xml` | `post_id → posts.id`、`user_id → users.id`、`vote_type_id → vote_types.id`；`bounty_amount >= 0` |
+| `users` | 一用户一行 | `id` | `Users.xml` | B2 确认 12 个实际列：`id, account_id, reputation, creation_date, display_name, last_access_date, website_url, location, about_me, views, up_votes, down_votes`；含 `Id=-1`；`account_id` 无重复可 UK；**无 `email_hash`/`profile_image_url`/`age`** |
+| `badges` | 一徽章一行 | `id` | `Badges.xml` | `user_id → users.id`；`class` 1/2/3；`tag_based` 全 False；`(user_id,name,date)` 19 组重复，不建 UK（B2） |
+| `votes` | 一票一行 | `id` | `Votes.xml` | `post_id → posts.id`（B2：242 个孤儿，策略待定）、`user_id → users.id`（B2：仅 8 行有值）、`vote_type_id → vote_types.id`；`bounty_amount >= 0` |
 | `vote_types` | 一类型一行 | `id` | 实测枚举 + schema | 实际 12 个 VoteTypeId（C1），种子覆盖 |
 | `close_reason_types` | 一原因一行 | `id` | 可选字典 | 无独立引用列；是否保留待 A/B 确认 |
 
-> A2 在读取真实 `Users.xml` 时发现：实际属性为 `Id, Reputation, CreationDate, DisplayName, LastAccessDate, WebsiteUrl, Location, AboutMe, Views, UpVotes, DownVotes, AccountId`，**没有 `EmailHash`、`ProfileImageUrl`**。C 的 `080_security.sql` 当前依赖这两个列（`v_users_public`/`trg_users_audit`），而 B 的 `020` 尚未提供。该冲突必须由 B/C 在 `docs/decisions.md` 记录并选择：不建这两列并改 C 的视图/审计，或由 B 建可空列并说明“源无值”。A 不擅自改 B/C 的脚本。
+> A2 与 B2 均确认：真实 `Users.xml` 有上述 12 列，**没有 `EmailHash`、`ProfileImageUrl`、`Age`**；`Id=-1`/`AccountId=-1` 是 Community；`AccountId` 3,874 个不同值、无重复、无空值，可建 UK；`DisplayName` 52 个重复不能当唯一键。C 的 080 原 `trg_users_audit`/`UPDATE OF` 引用不存在的前两列，`c-b6` 已删除这些引用并把 `v_users_public` 保持为 7 个公开列（D-008/D-016）；main 合并需带上该修正。B 的 `020` 仍应按 B2 实际字段落地。
 
 ## 4 C 派生/治理域摘要（按 C 的 030）
 
-来源：`c-deliver` 分支 `sql/030_derived_governance_schema.sql`（A 已初步复核，见 `docs/reviews.md`）。详细设计由 C 的 `docs/derived_design.md` 维护。
+来源：`c-b6`/当前分支的 `sql/030_derived_governance_schema.sql`（A 已复核，见 `docs/reviews.md`）。详细设计由 C 的 `docs/derived_design.md` 维护。
 
 ### 4.1 `tag_stats`（一标签一行，PK `tag_id`，FK `tags.id`，ON DELETE CASCADE）
 列：`tag_id`, `question_count`, `answer_count`, `post_count`, `score_sum`, `avg_score`（GENERATED STORED，`score_sum/post_count` 两位小数）, `last_post_date`, `updated_at`。检查：计数 ≥0，`post_count >= question_count + answer_count`。
@@ -92,11 +92,11 @@ A 的 10 张表共 59 个目标列；逐列的“源属性→目标列→类型�
 - 全库统一小写下划线命名；源 Id 原样保留；时间 `timestamptz` UTC；缺失→NULL；不用 0/空串替代 NULL。
 - 类型/许可字典：`post_types`、`link_types`、`history_types`、`vote_types`、`close_reason_types`、`content_license` 均只存 Id/Code + name/url，不在业务表存名称。
 - 派生层：`tag_stats`、`tag_cooccurrence`、`user_activity_summary` 是分析冗余，可全量重算；`analysis_job/result`、`import_batch`、`audit_log` 是血缘/审计，不参与统计重算。
-- 用户敏感字段：`users` 的 `about_me`、`location`、`website_url`、`email_hash`、`profile_image_url`、`last_access_date` 等只由 `analyst_ro`/受控视图访问；`web_ro` 走 `v_users_public`。实际可用列与 C 的 080 的冲突见 §3。
+- 用户敏感字段：`users` 的 `about_me`、`location`、`website_url`、`last_access_date` 等只由 `analyst_ro`/受控视图访问；`web_ro` 走 `v_users_public`。真实 Users 无 `email_hash`/`profile_image_url`/`age`；C 的 080 在 `c-b6` 已按 B2 删除无效引用（§3、D-008/D-016）。
 
 ## 6 待补齐项
 
-1. B 的 `020_users_review_schema.sql`、B2 剖析、`vote_types`/`close_reason_types` 种子与表级字典；
-2. B/C 对 `users` 实际列（是否有 `email_hash`/`profile_image_url`）的决定，以及 C 的 080 相应调整；
+1. B 的 `020_users_review_schema.sql`、`vote_types`/`close_reason_types` 种子与表级字典（B2 剖析已提供）；
+2. B 的 020 按 B2 实际 Users 列落地；C 的 080 在 c-b6 已按 B2 修正，main 合并需带上；C 的 B6 050 需删除 `posts.favorite_count`（D-028）；
 3. B 的 040–070 落地后，由 A 复核索引/过程/触发器与本字典/ER 一致；
 4. 若换站点/官方 Archive.org 包，重跑 A2 与 C1，更新本汇总、ER、010 和种子。

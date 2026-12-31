@@ -143,7 +143,7 @@ post_tag(post_id, tag_id)
 
 ### 4.2 用户互动域（B，基线 5）
 
-`users(id, account_id, reputation, creation_date, display_name, last_access_date, website_url, location, about_me, views, up_votes, down_votes, profile_image_url, email_hash, ...)`；`badges(id, user_id, name, date, class, tag_based)`；`votes(id, post_id, vote_type_id, user_id, creation_date, bounty_amount)`；`vote_types`、`close_reason_types`。最终列以 B 的 020 为准；A 在数据字典中按实际 dump 与 020 复核后回填。
+`users(id, account_id, reputation, creation_date, display_name, last_access_date, website_url, location, about_me, views, up_votes, down_votes)`（B2 确认 12 个实际列；无 `email_hash`/`profile_image_url`/`age`，`account_id` 无重复可 UK，`Id=-1` 为 Community）；`badges(id, user_id, name, date, class, tag_based)`；`votes(id, post_id, vote_type_id, user_id, creation_date, bounty_amount)`；`vote_types`、`close_reason_types`。最终列以 B 的 020 为准；A 在数据字典中按实际 dump 与 020 复核后回填。
 
 ### 4.3 派生/治理域（C）
 
@@ -223,9 +223,9 @@ post_tag(post_id, tag_id)
 
 ### 6.3 与 B/C 的接口
 
-- B 的 020 需要 `users`（含 `id=-1` 哨兵）与 `votes/badges`；A 的 `015` 在 020 之后补 4 个内容↔users 外键。
+- B 的 020 需要 `users`（B2 的 12 个实际列，含 `id=-1` 哨兵；`account_id` 可唯一）与 `votes/badges`；B2 另指出 `votes.post_id` 242 个孤儿、`votes.user_id` 仅 8 行有值，策略待定；A 的 `015` 在 020 之后补 4 个内容↔users 外键。
 - B 的 ETL 必须：兼容两种 Tags 编码；按 `post_types`/`link_types`/`history_types` 校验枚举；保留 `-1`；PostHistory 缺失许可写 NULL；按 `content_license` 码写入三表；`posts` 自引用两阶段/可延迟。
-- C 的 030 使用 `tags(id)`、`users(id)`，A 的字段名与其依赖一致；C 的 080 已授权 A 的 10 张表。
+- C 的 030 使用 `tags(id)`、`users(id)`，A 的字段名与其依赖一致；C 的 080 已授权 A 的 10 张表，并在 c-b6 按 B2 删除不存在的 users 审计列；C 的 B6 050 仍需删除 `posts.favorite_count`（D-028）。
 - 任何表/列/约束变更：A 先改本文件 + ER + 字典，通知 B/C，再改脚本/测试/报告；G3 后只修错。
 
 ## 7 容量与取舍

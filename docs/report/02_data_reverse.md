@@ -2,7 +2,7 @@
 
 - 撰写：A（A9，汇总 B/C 剖析）；版本：2026-12-31
 - 数据：`bioacoustics.stackexchange.com`，2026-03-31 社区镜像（`flymin/stackexchange_20260331`）
-- 本章 A 的原始剖析：`docs/profiling/content.md`；C 的查找/派生输入：C1（`docs/profiling/lookups.md`、`docs/profiling/derived_inputs.md`，c-deliver 分支）；B 的完整用户互动剖析待 B2 合入。
+- 本章 A 的原始剖析：`docs/profiling/content.md`；C 的查找/派生输入：C1（`docs/profiling/lookups.md`、`docs/profiling/derived_inputs.md`）；B 的完整用户互动剖析：B2（`docs/profiling/user_interaction.md`，`origin/main`，本 A 分支未自动合并）。
 - 数据版本、文件清单与 SHA256 见 `docs/data.md`。
 
 ## 2.1 数据来源与版本
@@ -27,7 +27,7 @@
 | `Tags.xml` | 206 | `tags` | 5 个实际属性；206 个名称 |
 | `Users.xml` | 3,874 | `users` | 12 个实际属性；含 `Id=-1`；无 `EmailHash`/`ProfileImageUrl` |
 | `Votes.xml` | 11,069 | `votes` | 12 个 VoteTypeId（C1） |
-| `Badges.xml` | 4,786 | `badges` | B2 待补 |
+| `Badges.xml` | 4,786 | `badges` | B2：`(user_id,name,date)` 19 组重复，不建 UK |
 | `PostTypes/LinkTypes/HistoryTypes/VoteTypes/CloseReasonTypes.xml` | 不存在 | 5 个查找表 | 只能按实际枚举 + 官方 schema 种子化 |
 | `PostNotices/PostNoticeTypes/ReviewTasks/ReviewTaskTypes/ReviewTaskResults.xml` | 不存在 | 可选扩展表 | 当前不建空表 |
 
@@ -45,13 +45,14 @@
 - `PostHistory.ContentLicense` 缺 192 行；Posts/Comments 均有许可。
 - 官方文档提到的 `FavoriteCount`、`DeletionDate`、`IsModeratorOnly`、`IsRequired` 在本 dump 中不存在；正式模式不建这些列。
 
-### 2.3.2 用户互动域（B 的完整章节）
+### 2.3.2 用户互动域（B2）
 
-A2 只做内容域，B2 负责用户互动域。当前可确认：
+B2 已在 `origin/main` 完成 `docs/profiling/user_interaction.md`（本 A 分支未自动合并；以下为 A 的摘要/复核）：
 
-- `Users.xml` 3,874 行、12 个属性（`Id, Reputation, CreationDate, DisplayName, LastAccessDate, WebsiteUrl, Location, AboutMe, Views, UpVotes, DownVotes, AccountId`）。存在 `Id=-1`；没有 `EmailHash`、`ProfileImageUrl`。
-- `Votes.xml` 11,069 行，12 个 VoteTypeId；`Badges.xml` 4,786 行。B2 的字段空值率/孤儿统计/唯一约束结论待 B 合入 `docs/profiling/user_interaction.md`。
-- C 的 `080_security.sql` 当前依赖 `users.email_hash`、`users.profile_image_url`，与真实列冲突；B/C 需决定（D-008）。
+- `Users.xml` 3,874 行、12 个实际属性（`Id, Reputation, CreationDate, DisplayName, LastAccessDate, WebsiteUrl, Location, AboutMe, Views, UpVotes, DownVotes, AccountId`）；无 `EmailHash`、`ProfileImageUrl`、`Age`。`Id` 无重复；`Id=-1`/`AccountId=-1` 是 Community；`AccountId` 3,874 个不同值、无空值、无重复，可建 UK；`DisplayName` 52 个重复，不能当唯一键。
+- `Badges.xml` 4,786 行；`Id` 无重复；`UserId` 无孤儿；`Class` 1/2/3；`TagBased` 全 False；`(UserId,Name,Date)` 19 组/49 行重复，**不建 UK**。
+- `Votes.xml` 11,069 行；`Id` 无重复；`PostId` 有 **242 行（2.2%）** 不在 Posts（DownMod 117、Deletion 63、ApprovedByCommunity 24、UpMod 21、Spam 11、Offensive 4、Undeletion 1、Accepted 1）；`UserId` 仅 8 行有值（6 BountyStart、2 Favorite），其余 11,061 行 NULL；`BountyAmount` 9 行（50×8、25×1）；`VoteTypeId` 12 个实际值（含 16）。`votes.post_id` 不能直接建严格 FK，需先定孤儿策略（D-018）；`votes.user_id` 可建可空 FK，但 RQ3 用户投票行为很弱（D-017）。
+- C 的 080 在 `c-b6` 已按 B2 删除 `email_hash`/`profile_image_url` 的审计引用（D-008/D-016）；main 仍需带上该修正；`v_users_public` 保持 7 个公开列。A 的 010 不建不存在的列。
 
 ### 2.3.3 查找与派生输入（C1）
 
@@ -113,9 +114,9 @@ A2 只做内容域，B2 负责用户互动域。当前可确认：
 1. **Tags 编码**：本镜像为 angle 格式（583/583）；B 的 ETL 必须兼容旧 pipe 格式（D-014）。
 2. **被删用户**：源缺 user id → NULL；显示名快照保留；`-1` 保留（Users 有该行）。
 3. **版本命名**：少量活动时间晚于“20260331”；版本描述需精确化。
-4. **Users 实际列**：无 `EmailHash`/`ProfileImageUrl`，C 的 080 依赖它们；B/C 必须解决（D-008）。
+4. **Users 实际列**：无 `EmailHash`/`ProfileImageUrl`/`Age`；C 的 080 的 `trg_users_audit` 原引用前两列，已在 `c-b6` 修正（D-008/D-016）；main 合并时需带上；`v_users_public` 只选 7 个公开列。
 5. **审核公告 5 表**：无文件，不建；若课程要求 27 张并给文件，再扩展。
-6. **B2 剖析未合入**：B 的用户互动字段级空值率/唯一约束结论待补；本章的 B 域数据以 `docs/data.md` 与 C1 的枚举为限，不虚构。
+6. **B2 已提供但未合入本分支**：B2 在 `origin/main` 的 `docs/profiling/user_interaction.md` 已完成字段级空值、唯一约束与孤儿统计；本 A 分支不自动合并，本章以上为其摘要（D-016/D-017/D-018）。`votes.post_id` 的 242 孤儿、`votes.user_id` 仅 8 行有值，均需在 B 的 020/ETL 和 C 的 RQ3 中处理。
 7. **是否使用官方 Archive.org 原包**：当前是社区镜像；若课程要求，需重新下载、核对 SHA256/文件清单并重跑 A2/C1（D-015）。
 
 ## 2.7 本章结论
