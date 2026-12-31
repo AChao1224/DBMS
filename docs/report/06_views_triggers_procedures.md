@@ -1,7 +1,7 @@
 # 第 6 章  视图、触发器与存储过程
 
-- owner：C；任务：B6（2026-12-31 由 C 接管）
-- 状态：**已完成**。A 的 010/015、B 的 020/005/040+ETL、C 的 030/050/060/070/080 已合入 `main`；`tests/b6_objects_tests.sql` 5 节在真实 bioacoustics 数据（WSL PG14.25 独立测试库 `sedb_c_real`，A/B/C 正式脚本 + B4 ETL）上全部 PASS；`tests/security_tests.sql` 与 `tests/smoke_web.py` 同步通过。目标版本 PG16 的 B6 合成夹具复跑由 B 完成；G4 最终在主库 PG16 复跑仍由 B/小组确认。
+- owner：刘子城；任务：B6（2026-12-31 由刘子城接管）
+- 状态：**已完成**。张惜惟的 010/015、殷启超的 020/005/040+ETL、刘子城的 030/050/060/070/080 已合入 `main`；`tests/b6_objects_tests.sql` 5 节在真实 bioacoustics 数据（WSL PG14.25 独立测试库 `sedb_c_real`，张惜惟、殷启超、刘子城的正式脚本 + B4 ETL）上全部 PASS；`tests/security_tests.sql` 与 `tests/smoke_web.py` 同步通过。目标版本 PG16 的 B6 合成夹具复跑由殷启超完成；G4 最终在主库 PG16 复跑仍由殷启超/小组确认。
 - 对应实现：`sql/050_views_query.sql`、`sql/060_procedures.sql`、`sql/070_triggers.sql`、`sql/080_security.sql`
 - 对应测试：`tests/b6_objects_tests.sql`、`tests/security_tests.sql`、`docs/test-results/c-local-validation.md`、`docs/test-results/c-real-data-validation.md`
 
@@ -12,7 +12,7 @@
 1. 视图把常用查询（问题详情、标签使用、用户活跃、导入质检）封装为只读入口，**不重复暴露基表的敏感列**；
 2. 存储过程负责**可重复、可审计地重算派生数据**与分析结果，避免分析角色直接写派生表；
 3. 触发器把**普通外键无法表达的规则**（采纳答案必须同题且是回答）与**增量统计维护**固化为数据库行为；
-4. 与 C 的 `030`（派生/治理层）和 `080`（角色/脱敏/审计）保持一致：全组 **6 视图 + 4 过程 + 3 触发器 + 1 函数**。
+4. 与刘子城的 `030`（派生/治理层）和 `080`（角色/脱敏/审计）保持一致：全组 **6 视图 + 4 过程 + 3 触发器 + 1 函数**。
 
 实现口径（`docs/decisions.md`）：
 
@@ -36,7 +36,7 @@
 
 - `v_question_detail` 优先取 `users.display_name`，被删用户时回退 `posts.owner_display_name` 快照（两者均为公开字段）；`v_user_activity` 不取 `about_me`、`location`、`website_url`、`last_access_date`、`account_id`；`v_import_qc` 不包含 `note`、`source_file`（可能含路径 / 错误细节，完整内容留给 `auditor` 读基表）；
 - 视图按“视图所有者权限”访问基表，`web_ro` / `analyst_ro` 没有 `users`、`audit_log` 基表 SELECT 权限（`tests/security_tests.sql` 验证）；
-- 视图定义依赖 A 的 `posts` 列名与 B2 的 users 实际字段；A 的 010 正式落地后需核对（尤其 `comment_count`、`accepted_answer_id` 等）。A 的 010 按真实 XML 不建 `posts.favorite_count`，本视图不选该列。
+- 视图定义依赖张惜惟的 `posts` 列名与 B2 的 users 实际字段；张惜惟的 010 正式落地后需核对（尤其 `comment_count`、`accepted_answer_id` 等）。张惜惟的 010 按真实 XML 不建 `posts.favorite_count`，本视图不选该列。
 
 ## 6.3  存储过程与函数
 
@@ -60,7 +60,7 @@
   - RQ2：`answer_bucket`、`questions`、`accepted_questions`、`acceptance_rate_pct`、`avg_score`；
   - RQ3：`join_year`、`users`、`avg_questions`、`avg_answers`、`avg_badges`；
   - 不写入个人敏感字段。
-- `fn_orphan_report` 当前检查 17 项：posts（owner_user_id、last_editor_user_id、parent_id、accepted_answer_id）、comments（post_id、user_id）、post_history（post_id、user_id）、post_links（post_id、related_post_id）、post_tag（post_id、tag_id）、tags（excerpt_post_id、wiki_post_id）、badges（user_id）、votes（post_id、user_id）。真实数据上 `votes.post_id` 已由 B2 发现 242 行孤儿（D-018）；该函数把差异量化，供 A/B 决定约束策略。
+- `fn_orphan_report` 当前检查 17 项：posts（owner_user_id、last_editor_user_id、parent_id、accepted_answer_id）、comments（post_id、user_id）、post_history（post_id、user_id）、post_links（post_id、related_post_id）、post_tag（post_id、tag_id）、tags（excerpt_post_id、wiki_post_id）、badges（user_id）、votes（post_id、user_id）。真实数据上 `votes.post_id` 已由 B2 发现 242 行孤儿（D-018）；该函数把差异量化，供张惜惟/殷启超决定约束策略。
 - 已知限制：`sp_run_analysis` 只提供每个 RQ 的**一种代表性结果集**，完整 RQ 查询仍在 `analysis/*.sql`（多条 SELECT）；真实数据上的 RQ1–RQ3 已由 B4 跑通；各结果集的解释见 `docs/test-results/b-b4-integration.md`。
 
 ## 6.4  触发器
@@ -82,13 +82,13 @@
 5. **视图安全**：4 个查询视图不暴露 `users` 敏感列；`v_import_qc` 隐藏 `note`/`source_file`；`web_ro` 仅通过视图或非敏感基表读取（D-003）；
 6. **测试证据**：`tests/b6_objects_tests.sql` 5 节全部 PASS（对象/`SECURITY DEFINER`、视图、过程幂等与重算一致、`sp_run_analysis` 五种情形、触发器与孤儿报告）；`tests/security_tests.sql` 5 节全部 PASS。
    - **合成夹具（PG14.25）**：完整输出见 `docs/test-results/c-local-validation.log`；该轮验证包含孤儿注入测试；
-   - **真实数据（bioacoustics，PG14.25 独立库，A/B/C 正式脚本 + B4 ETL）**：B6 5 节全部 PASS，security/web 同样通过。唯一 SKIP 是 `fn_orphan_report` 注入 `votes.post_id` 孤儿——真实库已有 `fk_votes_post`（NOT VALID）阻止插入；`fn_orphan_report` 已正确报告存量 242 条孤儿。日志见 `docs/test-results/c-real-b6.log`、`c-real-security.log`、`c-real-web-smoke.txt`，汇总见 `c-real-data-validation.md`。
-   - B 已在 Windows PG16.10 上用合成夹具验证同一批 B6 脚本（`docs/test-results/b-b6-pg16-integration.md`）；B4 真实导入与 security/RQ/web 也在 PG16 通过（`b-b4-integration.md`）。刷新耗时未单独分解（小站点导入总耗时约 1.4–2.4s）。
+   - **真实数据（bioacoustics，PG14.25 独立库，张惜惟、殷启超、刘子城的正式脚本 + B4 ETL）**：B6 5 节全部 PASS，security/web 同样通过。唯一 SKIP 是 `fn_orphan_report` 注入 `votes.post_id` 孤儿——真实库已有 `fk_votes_post`（NOT VALID）阻止插入；`fn_orphan_report` 已正确报告存量 242 条孤儿。日志见 `docs/test-results/c-real-b6.log`、`c-real-security.log`、`c-real-web-smoke.txt`，汇总见 `c-real-data-validation.md`。
+   - 殷启超已在 Windows PG16.10 上用合成夹具验证同一批 B6 脚本（`docs/test-results/b-b6-pg16-integration.md`）；B4 真实导入与 security/RQ/web 也在 PG16 通过（`b-b4-integration.md`）。刷新耗时未单独分解（小站点导入总耗时约 1.4–2.4s）。
 
 ## 6.6  已知限制与后续事项
 
-- A 的 010/015、B 的 020/005/040 已合入；`fn_orphan_report` 的 17 项检查已在真实数据上全部可执行（含 `posts.last_editor_user_id`、`tags.excerpt_post_id/wiki_post_id`、`post_links.related_post_id` 等列）；
-- B4 已实现，真实数据（bioacoustics）在独立 PG14.25 库与 B 的 PG16.10 测试库均入库；**G4 最终在主库 `sedb`（PG16）导入验收待 B/小组确认**，C 不修改主库；
+- 张惜惟的 010/015、殷启超的 020/005/040 已合入；`fn_orphan_report` 的 17 项检查已在真实数据上全部可执行（含 `posts.last_editor_user_id`、`tags.excerpt_post_id/wiki_post_id`、`post_links.related_post_id` 等列）；
+- B4 已实现，真实数据（bioacoustics）在独立 PG14.25 库与殷启超的 PG16.10 测试库均入库；**G4 最终在主库 `sedb`（PG16）导入验收待殷启超/小组确认**，刘子城不修改主库；
 - `fn_orphan_report` 报告 `votes.post_id` 存量孤儿 242 行（D-018）；`fk_votes_post` 为 NOT VALID，清理/核对后才能 VALIDATE；
 - 性能实验：B4/B5 已完成 4 组 EXPLAIN；B6 的刷新耗时未单独分解（站点仅约 1.86k 帖子，绝对耗时毫秒级）；
 - 若换官方 Archive.org 包/站点：`Users` 字段可能不同（如 EmailHash/ProfileImageUrl 可能出现），需重新核对 080 审计列与安全测试（D-015/D-016）；

@@ -1,6 +1,6 @@
 # 第 7 章  ETL 与数据导入（草稿）
 
-- 负责人：B
+- 负责人：殷启超
 - 对应任务：B4
 - 代码：`etl/import_dump.py`、`sql/005_staging.sql`、`sql/025_votes_post_fk_not_valid.sql`
 - 数据：bioacoustics 2026-03-31 社区镜像
@@ -39,15 +39,15 @@
 | 源字段/问题 | 处理 |
 |---|---|
 | `Users.Id=-1` | 保留 Community 哨兵；`account_id=-1` |
-| `Users` 缺 `EmailHash`/`ProfileImageUrl`/`Age` | 不建列；C 的 080 已同步（D-008/D-016） |
+| `Users` 缺 `EmailHash`/`ProfileImageUrl`/`Age` | 不建列；刘子城的 080 已同步（D-008/D-016） |
 | `Posts.Tags` | 583/583 为 `<t1><t2>`，兼容旧 `t1|t2` |
 | `Posts.AcceptedAnswerId` | 227 个均合法；先 NULL 后更新 |
 | `Votes.UserId` | 仅 8 行有值（6 BountyStart、2 Favorite），其余 NULL |
 | `Votes.PostId` 242 个孤儿 | 保留全部票；导入后 `NOT VALID` FK（D-018） |
 | `Badges.(user_id,name,date)` 重复 | 不建唯一约束；只建 Id PK |
 | `PostHistory.RevisionGUID` | 空串→NULL；不建唯一约束（803 组重复） |
-| `PostHistory.ContentLicense` 缺失 | NULL；其余值来自 A 的 `content_license` 种子 |
-| 枚举值 | `post_types`/`link_types`/`history_types`/`vote_types`/`content_license` 由 A/B 种子覆盖；`close_reason_types` 为参考字典 |
+| `PostHistory.ContentLicense` 缺失 | NULL；其余值来自张惜惟的 `content_license` 种子 |
+| 枚举值 | `post_types`/`link_types`/`history_types`/`vote_types`/`content_license` 由张惜惟/殷启超种子覆盖；`close_reason_types` 为参考字典 |
 
 ## 7.4 幂等、批次与可复现
 

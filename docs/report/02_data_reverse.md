@@ -1,8 +1,8 @@
 # 2 数据源与逆向分析
 
-- 撰写：A（A9，汇总 B/C 剖析）；版本：2026-12-31
+- 撰写：张惜惟（A9，汇总殷启超/刘子城剖析）；版本：2026-12-31
 - 数据：`bioacoustics.stackexchange.com`，2026-03-31 社区镜像（`flymin/stackexchange_20260331`）
-- 本章 A 的原始剖析：`docs/profiling/content.md`；C 的查找/派生输入：C1（`docs/profiling/lookups.md`、`docs/profiling/derived_inputs.md`）；B 的完整用户互动剖析：B2（`docs/profiling/user_interaction.md`，已合入 `main`）。
+- 本章张惜惟的原始剖析：`docs/profiling/content.md`；刘子城的查找/派生输入：C1（`docs/profiling/lookups.md`、`docs/profiling/derived_inputs.md`）；殷启超的完整用户互动剖析：B2（`docs/profiling/user_interaction.md`，已合入 `main`）。
 - 数据版本、文件清单与 SHA256 见 `docs/data.md`。
 
 ## 2.1 数据来源与版本
@@ -14,7 +14,7 @@
 
 ### 版本命名的小异常（A2 发现，待小组确认）
 
-文件名/资料把数据记为 2026-03-31，但 XML 中存在少量晚于该日期的活动时间：Posts 有 6 行 `LastActivityDate`、1 行 `LastEditDate` 晚于 2026-03-31（最大 2026-04-19）；Users 有 44 行 `LastAccessDate` 晚于该日（最大 2026-04-20）。所有 `CreationDate` 最大值为 2026-03-31。说明“20260331”更像发布标签而非严格的数据截止时刻。A 不据此改数据，只记录；若报告需要精确“数据截至”，应与 B/C/课程确认，必要时把版本描述改为“20260331 发布，活动记录最晚 2026-04-20”。
+文件名/资料把数据记为 2026-03-31，但 XML 中存在少量晚于该日期的活动时间：Posts 有 6 行 `LastActivityDate`、1 行 `LastEditDate` 晚于 2026-03-31（最大 2026-04-19）；Users 有 44 行 `LastAccessDate` 晚于该日（最大 2026-04-20）。所有 `CreationDate` 最大值为 2026-03-31。说明“20260331”更像发布标签而非严格的数据截止时刻。张惜惟不据此改数据，只记录；若报告需要精确“数据截至”，应与殷启超/刘子城/课程确认，必要时把版本描述改为“20260331 发布，活动记录最晚 2026-04-20”。
 
 ## 2.2 文件构成与目标表
 
@@ -47,12 +47,12 @@
 
 ### 2.3.2 用户互动域（B2）
 
-B2 已完成 `docs/profiling/user_interaction.md` 并合入 `main`（以下为 A 的摘要/复核）：
+B2 已完成 `docs/profiling/user_interaction.md` 并合入 `main`（以下为张惜惟的摘要/复核）：
 
 - `Users.xml` 3,874 行、12 个实际属性（`Id, Reputation, CreationDate, DisplayName, LastAccessDate, WebsiteUrl, Location, AboutMe, Views, UpVotes, DownVotes, AccountId`）；无 `EmailHash`、`ProfileImageUrl`、`Age`。`Id` 无重复；`Id=-1`/`AccountId=-1` 是 Community；`AccountId` 3,874 个不同值、无空值、无重复，可建 UK；`DisplayName` 52 个重复，不能当唯一键。
 - `Badges.xml` 4,786 行；`Id` 无重复；`UserId` 无孤儿；`Class` 1/2/3；`TagBased` 全 False；`(UserId,Name,Date)` 19 组/49 行重复，**不建 UK**。
 - `Votes.xml` 11,069 行；`Id` 无重复；`PostId` 有 **242 行（2.2%）** 不在 Posts（DownMod 117、Deletion 63、ApprovedByCommunity 24、UpMod 21、Spam 11、Offensive 4、Undeletion 1、Accepted 1）；`UserId` 仅 8 行有值（6 BountyStart、2 Favorite），其余 11,061 行 NULL；`BountyAmount` 9 行（50×8、25×1）；`VoteTypeId` 12 个实际值（含 16）。`votes.post_id` 不能直接建严格 FK，需先定孤儿策略（D-018）；`votes.user_id` 可建可空 FK，但 RQ3 用户投票行为很弱（D-017）。
-- C 的 080 已按 B2 删除 `email_hash`/`profile_image_url` 的审计引用并合入 `main`（D-008/D-016）；`v_users_public` 保持 7 个公开列。A 的 010 不建不存在的列。
+- 刘子城的 080 已按 B2 删除 `email_hash`/`profile_image_url` 的审计引用并合入 `main`（D-008/D-016）；`v_users_public` 保持 7 个公开列。张惜惟的 010 不建不存在的列。
 
 ### 2.3.3 查找与派生输入（C1）
 
@@ -61,11 +61,11 @@ B2 已完成 `docs/profiling/user_interaction.md` 并合入 `main`（以下为 A
   - PostHistoryTypeId：18 个（1、2、3、4、5、6、8、10、12、13、14、15、16、24、33、34、50、52）；
   - LinkTypeId：2 个（1、3）；
   - VoteTypeId：12 个（C1 记录：1、2、3、4、5、8、9、10、11、12、15、16）。
-- `CloseReasonTypes` 无独立文件/无独立引用列，是否保留由 A/B 决定。
+- `CloseReasonTypes` 无独立文件/无独立引用列，是否保留由张惜惟/殷启超决定。
 - `Tags.xml` 206 行与 Posts 拆分结果双向一致；`Tags.Count` 与拆分频次 206/206 一致。
 - `content_license` 来自 Posts/Comments/PostHistory 的 `ContentLicense` 去重；实际只出现 CC BY-SA 4.0。
 
-## 2.4 数据剖析结果（A 的内容域）
+## 2.4 数据剖析结果（张惜惟的内容域）
 
 | 文件 | 行数 | 主键重复 | 关键空值 | 主要结论 |
 |---|---:|---:|---|---|
@@ -79,14 +79,14 @@ B2 已完成 `docs/profiling/user_interaction.md` 并合入 `main`（以下为 A
 
 内容域 12 组隐含引用（posts owner/editor/parent/accepted、comments post/user、post_history post/user、post_links post/related、tags excerpt/wiki）在把 `Users.Id=-1` 计入后**孤儿均为 0**。`-1` 是 Users 的真实哨兵行，不是无效值；`comments` 8 行、`posts.owner_user_id` 18 行、`last_editor_user_id` 22 行、`post_history.user_id` 149 行为 -1，必须保留。
 
-- `AcceptedAnswerId` 227 个：目标全部存在、全部是回答、全部与问题同父；普通外键只保证“存在”，BR-02 的同题校验仍由 B 的触发器实现。
+- `AcceptedAnswerId` 227 个：目标全部存在、全部是回答、全部与问题同父；普通外键只保证“存在”，BR-02 的同题校验仍由殷启超的触发器实现。
 - `Tags`：名称孤儿 0、未使用标签 0、Count 不一致 0；仅大小写不同的标签组 0。
 - `PostHistory.RevisionGUID`：不建 UK。
 - `Body` 空串 18 行、`PostHistory.Text` 空串 36 行；保留空串，不擅自改 NULL。
 
 ### 2.4.2 查找表与许可
 
-- 3 个类型查找表无 XML；A 的 `010` 以实际值 + 随包 schema 官方名称种子化：`post_types` 15 行、`link_types` 2 行、`history_types` 35 行（覆盖实际 18 个）、`content_license` 3 行（覆盖 4.0/3.0/2.5）。
+- 3 个类型查找表无 XML；张惜惟的 `010` 以实际值 + 随包 schema 官方名称种子化：`post_types` 15 行、`link_types` 2 行、`history_types` 35 行（覆盖实际 18 个）、`content_license` 3 行（覆盖 4.0/3.0/2.5）。
 - 当前内容表实际只用：PostType 1/2/4/5/6、LinkType 1/3、HistoryType 18 个、License 4.0。
 
 ## 2.5 逆向映射方法
@@ -97,8 +97,8 @@ B2 已完成 `docs/profiling/user_interaction.md` 并合入 `main`（以下为 A
 2. **目标列**：保留源 Id；类型按语义（bigint/smallint/integer/text/varchar/timestamptz/uuid）。
 3. **可空**：属性在部分行不存在 → 目标可空；用 NULL，不用 0/空串替代。
 4. **转换**：时间 ISO 8601→UTC `timestamptz`；代码/枚举转整型；长文本原样；Tags 拆分。
-5. **约束**：PK/FK/UK/CHECK；跨行规则由 B 的触发器/过程实现。
-6. **验证**：3 个字段抽样回查；A 的 010 在 PG16 空库执行；12 个负例约束测试。
+5. **约束**：PK/FK/UK/CHECK；跨行规则由殷启超的触发器/过程实现。
+6. **验证**：3 个字段抽样回查；张惜惟的 010 在 PG16 空库执行；12 个负例约束测试。
 
 示例（完整见 `docs/data_dictionary_content.md`）：
 
@@ -111,10 +111,10 @@ B2 已完成 `docs/profiling/user_interaction.md` 并合入 `main`（以下为 A
 
 ## 2.6 数据质量与待确认
 
-1. **Tags 编码**：本镜像为 angle 格式（583/583）；B 的 ETL 必须兼容旧 pipe 格式（D-014）。
+1. **Tags 编码**：本镜像为 angle 格式（583/583）；殷启超的 ETL 必须兼容旧 pipe 格式（D-014）。
 2. **被删用户**：源缺 user id → NULL；显示名快照保留；`-1` 保留（Users 有该行）。
 3. **版本命名**：少量活动时间晚于“20260331”；版本描述需精确化。
-4. **Users 实际列**：无 `EmailHash`/`ProfileImageUrl`/`Age`；C 的 080 的 `trg_users_audit` 原引用前两列，已按 B2 修正并合入 `main`（D-008/D-016）；`v_users_public` 只选 7 个公开列。
+4. **Users 实际列**：无 `EmailHash`/`ProfileImageUrl`/`Age`；刘子城的 080 的 `trg_users_audit` 原引用前两列，已按 B2 修正并合入 `main`（D-008/D-016）；`v_users_public` 只选 7 个公开列。
 5. **审核公告 5 表**：无文件，不建；若课程要求 27 张并给文件，再扩展。
 6. **B2 已合入 main**：B2 在 `docs/profiling/user_interaction.md` 完成字段级空值、唯一约束与孤儿统计（D-016/D-017/D-018）。`votes.post_id` 的 242 个孤儿在 B4 中采用“保留 + 导入后 NOT VALID 外键”策略；`votes.user_id` 仅 8 行有值，RQ3 已按最小口径处理。B4 的真实数据导入在独立测试库完成，主库 `sedb`/最终验收仍待确认。
 7. **是否使用官方 Archive.org 原包**：当前是社区镜像；若课程要求，需重新下载、核对 SHA256/文件清单并重跑 A2/C1（D-015）。
@@ -123,6 +123,6 @@ B2 已完成 `docs/profiling/user_interaction.md` 并合入 `main`（以下为 A
 
 1. 真实 dump 是“8 核心 XML + 2 辅助文件”，没有查找/审核文件；因此 22 张基线是数据驱动的结论，不是偷懒裁表。
 2. 内容域结构的主要复杂性不在字段数量，而在：问题/回答共表的自引用、多值 Tags 双格式、被删用户与 -1 哨兵、历史快照、RevisionGUID 分组语义、许可字段三处引用。
-3. 内容域 5 表主键无重复、12 组引用无孤儿（含 -1）；A 的 010 可以保留源 Id、全部源行并建立域内约束。
-4. 4 个 users 外键受 010→020 顺序约束，A 用 015 显式补；该顺序已纳入 B 的 `run_all.sql`，B3 `020`、B4 `005+ETL`、B5、B6、B7 均已合入 `main`；真实导入已在独立测试库完成，主库 `sedb`/最终验收仍待确认。
+3. 内容域 5 表主键无重复、12 组引用无孤儿（含 -1）；张惜惟的 010 可以保留源 Id、全部源行并建立域内约束。
+4. 4 个 users 外键受 010→020 顺序约束，张惜惟用 015 显式补；该顺序已纳入殷启超的 `run_all.sql`，B3 `020`、B4 `005+ETL`、B5、B6、B7 均已合入 `main`；真实导入已在独立测试库完成，主库 `sedb`/最终验收仍待确认。
 5. 查找表 XML 缺失不影响 22 张基线，但必须在模式/字典中留下种子和实际值覆盖证据。

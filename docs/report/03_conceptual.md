@@ -1,9 +1,9 @@
 # 3 概念结构设计
 
-- 撰写：A（A5/A9）；版本：2026-12-31
+- 撰写：张惜惟（A5/A9）；版本：2026-12-31
 - 配套：`docs/er_model.drawio`（可编辑）、`docs/er_model.png`（导出图）、`docs/design_notes.md`（论证）
 - 口径：当前 dump 建 **22 张基线**；审核/公告 5 张以灰色虚线画在图下方，当前不建；文件存在时可扩展到 27 张
-- 评审状态：ER 结构已随 A 的交付合入 `main`；B/C 的正式复核结论仍以 `docs/reviews.md` 为准；当前未发现需要修改 ER 的结构变更
+- 评审状态：ER 结构已随张惜惟的交付合入 `main`；殷启超/刘子城的正式复核结论仍以 `docs/reviews.md` 为准；当前未发现需要修改 ER 的结构变更
 
 ## 3.1 设计方法
 
@@ -15,9 +15,9 @@
 |---|---|---:|---|
 | 内容核心 | `posts`、`comments`、`post_history`、`post_links` | 4 | 问答、评论、修订、链接 |
 | 标签 | `tags`、`post_tag` | 2 | 标签字典 + 多值桥接 |
-| 类型/许可 | `post_types`、`link_types`、`history_types`、`content_license` | 4 | A 负责的 3 个类型查找 + 许可字典 |
-| 用户互动 | `users`、`badges`、`votes`、`vote_types`、`close_reason_types` | 5 | B 负责；`users` 含 -1 哨兵 |
-| 派生/治理 | `tag_stats`、`tag_cooccurrence`、`user_activity_summary`、`analysis_job`、`analysis_result`、`import_batch`、`audit_log` | 7 | C 负责；可重算/血缘/审计 |
+| 类型/许可 | `post_types`、`link_types`、`history_types`、`content_license` | 4 | 张惜惟负责的 3 个类型查找 + 许可字典 |
+| 用户互动 | `users`、`badges`、`votes`、`vote_types`、`close_reason_types` | 5 | 殷启超负责；`users` 含 -1 哨兵 |
+| 派生/治理 | `tag_stats`、`tag_cooccurrence`、`user_activity_summary`、`analysis_job`、`analysis_result`、`import_batch`、`audit_log` | 7 | 刘子城负责；可重算/血缘/审计 |
 | **基线合计** | | **22** | 满足不少于 20 张 |
 | 可选审核/公告 | `post_notices`、`post_notice_types`、`review_tasks`、`review_task_types`、`review_task_results` | 5（不建） | 当前文件缺失；存在时到 27 |
 
@@ -35,7 +35,7 @@
 | 帖子—链接（源/目标） | 1:N ×2 | `post_links.post_id`、`related_post_id → posts.id` | 双角色外键 |
 | 标签—摘要/Wiki 帖 | 0..1 : 0..1 | `tags.excerpt_post_id`、`wiki_post_id → posts.id` | 可空 |
 | 内容—许可 | N:1 | 三张内容表的 `content_license → content_license.code` | 可空；PostHistory 实测缺 192 |
-| 标签—派生统计 | 1:0..1 / 1:N | `tag_stats.tag_id`、`tag_cooccurrence` | 派生表；C 的 030 |
+| 标签—派生统计 | 1:0..1 / 1:N | `tag_stats.tag_id`、`tag_cooccurrence` | 派生表；刘子城的 030 |
 | 用户—派生活跃 | 1:0..1 | `user_activity_summary.user_id` | 含零活跃用户 |
 | 分析任务—结果 | 1:N | `analysis_result.job_id` | `(job_id, row_no)` 唯一 |
 | 审核任务—结果（可选） | 1:N | `review_task_results.review_task_id` | 当前不建 |
@@ -46,7 +46,7 @@
 
 读图：
 
-- **颜色**：蓝色 = A 内容域（10）；米色 = B 用户互动域（5）；绿色 = C 派生/治理域（7）；灰色虚线 = 可选审核/公告（5）。
+- **颜色**：蓝色 = 张惜惟负责的内容域（10）；米色 = 殷启超负责的用户互动域（5）；绿色 = 刘子城负责的派生/治理域（7）；灰色虚线 = 可选审核/公告（5）。
 - **方框内**：`PK` 主键、`FK` 外键、`UK` 唯一；`NULL` 是可空；`(self)` 是自引用。
 - **联系标签**：`N:1` / `N:0..1` / `0..1:1` / `1:1`；联系方向由从子表到父表绘制，图注的标签以节点中的 FK 列为准。
 - **双角色**：`posts.owner_user_id` 与 `last_editor_user_id` 都 → users；`post_links.post_id` 与 `related_post_id` 都 → posts。两条边在可编辑 drawio 中分开，节点属性中也能看到字段角色。
@@ -69,12 +69,12 @@
 
 - 源属性缺失 → NULL（例如 `OwnerUserId`、`UserId`）；不写 0/空串。
 - 保留 `OwnerDisplayName` / `UserDisplayName` 快照。
-- 真实 `Users.xml` 存在 `Id=-1`；内容表的 -1 是有效引用（18/22/8/149 行），不是孤儿。**不把 -1 全部置 NULL 或删除**；B 的 ETL 必须导入 Users 的 -1 行。
+- 真实 `Users.xml` 存在 `Id=-1`；内容表的 -1 是有效引用（18/22/8/149 行），不是孤儿。**不把 -1 全部置 NULL 或删除**；殷启超的 ETL 必须导入 Users 的 -1 行。
 - 这解决了评审 §5 “被删用户策略”的常见误解：本数据没有真正的 users 孤儿，不能因为负值就删行。
 
 ### 3.5.4 标签：M:N 与大小写
 
-Tags 是单列多值；拆 `post_tag` 满足 1NF，支持标签反查/共现。实际是 `<tag1><tag2>`，旧格式是 `tag1|tag2`；B 的 ETL 双格式兼容（D-014）。`tag_name` 使用**区分大小写**的 `UNIQUE`，不做 lower() 合并；当前 206 个名称互不相同、0 组仅大小写不同。源 `Tags.Count` 是缓存值，与拆分频次 206/206 一致；不把它作为 RQ1 的统计口径。
+Tags 是单列多值；拆 `post_tag` 满足 1NF，支持标签反查/共现。实际是 `<tag1><tag2>`，旧格式是 `tag1|tag2`；殷启超的 ETL 双格式兼容（D-014）。`tag_name` 使用**区分大小写**的 `UNIQUE`，不做 lower() 合并；当前 206 个名称互不相同、0 组仅大小写不同。源 `Tags.Count` 是缓存值，与拆分频次 206/206 一致；不把它作为 RQ1 的统计口径。
 
 ### 3.5.5 许可与三处引用
 
@@ -90,7 +90,7 @@ Tags 是单列多值；拆 `post_tag` 满足 1NF，支持标签反查/共现。�
 
 ### 3.5.8 可选审核/公告 5 表
 
-当前 dump 无 5 个 XML；不建空表。若使用含这些文件的 dump，按 ER 下方虚线块加 5 表及 `post_notices.post_id`、`review_tasks.post_id`、`review_task_results.review_task_id` 等联系；表数 27。`close_reason_types` 是另一个独立问题：它无独立引用列，保留与否由 A/B 决定（若删除，22 基线变为 21，仍 ≥20，但需同步全部口径）。
+当前 dump 无 5 个 XML；不建空表。若使用含这些文件的 dump，按 ER 下方虚线块加 5 表及 `post_notices.post_id`、`review_tasks.post_id`、`review_task_results.review_task_id` 等联系；表数 27。`close_reason_types` 是另一个独立问题：它无独立引用列，保留与否由张惜惟/殷启超决定（若删除，22 基线变为 21，仍 ≥20，但需同步全部口径）。
 
 ## 3.6 概念层与 RQ 的对应
 
@@ -103,4 +103,4 @@ Tags 是单列多值；拆 `post_tag` 满足 1NF，支持标签反查/共现。�
 
 - 22 张基线的表名、PK、核心 FK/基数已确定；可选 5 表单独标注。
 - A2 的真实剖面对 ER 的修正：PostTypes 5 个实际值、Tags angle 编码、Users 含 -1、Users 无 EmailHash/ProfileImageUrl、Posts 无 FavoriteCount、Tags 无 IsModeratorOnly/IsRequired、RevisionGUID 不唯一。
-- **G1 当前状态**：B2/B3/B4/B5/B6/B7 与 C 的 030/080 均已合入 `main`；C 的 080 已按 B2 删除不存在的 `email_hash`/`profile_image_url` 审计引用，B6 `050` 已移除 `posts.favorite_count`（D-028）。A 的 22+5 ER 结构已落地；若后续评审提出结构变更，按 `docs/decisions.md` 记录，不静默改表。
+- **G1 当前状态**：B2/B3/B4/B5/B6/B7 与刘子城的 030/080 均已合入 `main`；刘子城的 080 已按 B2 删除不存在的 `email_hash`/`profile_image_url` 审计引用，B6 `050` 已移除 `posts.favorite_count`（D-028）。张惜惟的 22+5 ER 结构已落地；若后续评审提出结构变更，按 `docs/decisions.md` 记录，不静默改表。

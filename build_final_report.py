@@ -373,7 +373,7 @@ def add_cover(doc):
     lines = [
         ("题目类别", "第二大类  数据库设计（第 2 题）"),
         ("数据来源", "bioacoustics.stackexchange.com，2026-03-31 社区镜像"),
-        ("小组成员", "A 建模与需求　B 物理实现与性能　C 数据治理与交付"),
+        ("小组成员", "张惜惟（建模与需求）　殷启超（物理实现与性能）　刘子城（数据治理与交付）"),
         ("指导教师", "________________"),
         ("完成日期", "2026-12-31"),
     ]
@@ -433,14 +433,14 @@ def add_appendix(doc):
 
     rows = [
         ["类别", "关键文件 / 证据", "说明"],
-        ["建库与 ETL", "sql/run_all.sql、sql/005–080、etl/import_dump.py、docs/rebuild_log.md", "A/B/C 正式脚本；真实导入 28,294 行，post_tag 1,596，重跑不翻倍；防 XXE"],
+        ["建库与 ETL", "sql/run_all.sql、sql/005–080、etl/import_dump.py、docs/rebuild_log.md", "张惜惟、殷启超、刘子城的正式脚本；真实导入 28,294 行，post_tag 1,596，重跑不翻倍；防 XXE"],
         ["数据剖析", "docs/profiling/content.md、user_interaction.md、lookups.md、derived_inputs.md、docs/data.md", "8 核心 XML；无查找/审核 XML；Tags `<a><b>`；Users 无 email_hash/profile_image_url/age；votes.post_id 孤儿 242"],
         ["派生与分析", "sql/030、analysis/RQ1..3.sql、docs/analysis_results.md", "真实结果；RQ2 修复 NULL 分组后 false=1,001/true=227"],
         ["B6 对象", "sql/050/060/070、tests/b6_objects_tests.sql、docs/report/06", "6 视图 + 4 过程 + 3 触发器 + 1 函数（含 080 对象）；真实数据 5 节 PASS"],
         ["安全", "sql/080、tests/security_tests.sql、docs/security.md", "5 个 NOLOGIN 角色；v_users_public 7 列；v_audit_public 隐藏 detail；敏感更新审计不记值"],
         ["前端", "web/、tests/smoke_web.py、docs/screenshots/real_*.png", "动态对象发现；真实数据 26 个对象；18 项冒烟 PASS"],
-        ["性能", "sql/040、docs/performance.md、docs/report/08", "19 个 B-tree；4 组 EXPLAIN；53 个索引（含 PK/UK/030 局部索引/B 的 19 个）"],
-        ["分工/决策", "docs/planning/b-c-split.md、docs/decisions.md、CHANGELOG.md", "B6 转交 C；22/27 表口径；真实数据验证与 RQ2 修复（D-029）"],
+        ["性能", "sql/040、docs/performance.md、docs/report/08", "19 个 B-tree；4 组 EXPLAIN；53 个索引（含 PK/UK/030 局部索引/殷启超的 19 个）"],
+        ["分工/决策", "docs/planning/b-c-split.md、docs/decisions.md、CHANGELOG.md", "B6 转交刘子城；22/27 表口径；真实数据验证与 RQ2 修复（D-029）"],
         ["AI 贡献", "ai-log/A.md、B.md、C.md、summary.md", "逐条记录工具、提示、去向、采纳与验证；详见第 11 章"],
         ["验收", "docs/acceptance.md、README.md", "逐条验收证据；两套独立环境验证矩阵；G4 主库待确认"],
         ["数据许可", "docs/data.md、随包 license.txt（不随仓库分发原始数据）", "社区镜像；SHA-256 8cfd761b…57000；CC BY-SA 归属；原始数据不入 Git"],
@@ -482,7 +482,7 @@ def main():
 
     doc.core_properties.title = "Stack Exchange 逆向工程与本地数据库设计报告"
     doc.core_properties.subject = "数据库实践课程设计（第二大类第 2 题）"
-    doc.core_properties.author = "A/B/C（3 人组）"
+    doc.core_properties.author = "张惜惟、殷启超、刘子城（3 人组）"
     doc.core_properties.keywords = "Stack Exchange; PostgreSQL; Data Dump; 数据库设计; ETL; 安全"
     doc.save(OUT)
     print(f"written: {OUT}")
