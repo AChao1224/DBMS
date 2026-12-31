@@ -63,7 +63,7 @@
 
 ### 待办 / 对 A、B 的需求（更新）
 
-- **A（阻断）**：`sql/010_content_schema.sql`、ER、数据字典仍未落地；`050/060/070` 依赖其列名（`posts.answer_count/view_count/comment_count/favorite_count/accepted_answer_id/owner_user_id/last_editor_user_id`、`tags.excerpt_post_id/wiki_post_id`、`post_links.related_post_id`、`post_history.user_id` 等）；010 落地后核对列名并同步 D-019～D-021。
+- **A（阻断）**：`sql/010_content_schema.sql`、ER、数据字典仍未落地；`050/060/070` 依赖其列名（`posts.answer_count/view_count/comment_count/accepted_answer_id/owner_user_id/last_editor_user_id`、`tags.excerpt_post_id/wiki_post_id`、`post_links.related_post_id`、`post_history.user_id` 等）；010 落地后核对列名并同步 D-019～D-021。
 - **B（B6 已转 C，剩余为 B3/B4/B5/B7/B8）**：`020`（按 B2 真实字段，`users.account_id` 可建 UK）、`005` staging + ETL（**Tags 双格式**、`import_batch` 字段、`accepted_answer_id` 的导入顺序需配合 `trg_accept_answer_check`，可用 `SET sedb.skip_tag_stats_trigger='on'` 跳过增量统计后再刷新）、`040` 索引/性能、`run_all.sql`（顺序含 030/050/060/070/080）；在 PostgreSQL 16 上重跑安全/B6/前端/RQ；B4 完成后帮助 C 取得真实数据结果。
 - **共同**：确认 D-019（B6 转 C）/D-020（B6 实现口径）/D-021（010/020 阻塞）；更新两份 Word 分工方案与生成脚本（B6 现由 C 负责）；RQ3 的 `vote_given_count` 受 `Votes.UserId` 仅 8 行有值（D-017）影响，需在报告 limitation 说明或调整指标（D-006/D-017）。
 

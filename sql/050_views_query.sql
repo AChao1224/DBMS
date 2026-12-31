@@ -10,9 +10,10 @@
 --   1. 4 个查询视图，名称与列按 B6 约定；授权在 080（analyst_ro / web_ro）。
 --   2. 不暴露 users 敏感列：v_user_activity 只用公开字段 id/display_name/reputation/creation_date；
 --      v_question_detail 只取 users.display_name；v_import_qc 不包含 note / source_file 等可能含路径的列。
---   3. 视图定义依赖 A 的 010 列名（posts.answer_count / view_count / comment_count / favorite_count /
+--   3. 视图定义依赖 A 的 010 列名（posts.answer_count / view_count / comment_count /
 --      accepted_answer_id / owner_user_id 等）与 B2 的真实 users 字段；若 A 的 010 列名不同，需按
 --      docs/decisions.md 的同步流程更新本文件。
+--   4. A 的 010 按真实 XML 不建 posts.favorite_count，因此本视图不选该列。
 -- ============================================================================
 
 BEGIN;
@@ -28,7 +29,6 @@ SELECT
     q.view_count,
     q.answer_count,
     q.comment_count,
-    q.favorite_count,
     q.accepted_answer_id,
     q.owner_user_id,
     u.display_name               AS owner_display_name,

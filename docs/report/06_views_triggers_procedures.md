@@ -25,7 +25,7 @@
 
 | 视图 | 用途 | 关键列（摘要） | 只读授权 |
 |---|---|---|---|
-| `v_question_detail` | 问题 + 提问者公开显示名 + 采纳答案摘要 | `question_id, title, score, view_count, answer_count, comment_count, favorite_count, accepted_answer_id, owner_user_id, owner_display_name, creation_date, last_activity_date, accepted_answer_score, accepted_answer_creation_date` | analyst_ro、web_ro |
+| `v_question_detail` | 问题 + 提问者公开显示名 + 采纳答案摘要 | `question_id, title, score, view_count, answer_count, comment_count, accepted_answer_id, owner_user_id, owner_display_name, creation_date, last_activity_date, accepted_answer_score, accepted_answer_creation_date` | analyst_ro、web_ro |
 | `v_tag_usage` | 标签源计数 + 派生统计（RQ1） | `tag_id, tag_name, source_count, post_count, question_count, answer_count, score_sum, avg_score, last_post_date, updated_at` | analyst_ro、web_ro |
 | `v_user_activity` | 公开用户字段 + 活跃汇总（RQ3） | `user_id, display_name, reputation, member_since, question_count, answer_count, comment_count, vote_given_count, badge_count, last_post_date, updated_at` | analyst_ro、web_ro |
 | `v_import_qc` | 导入批次质检 | `batch_id, batch_name, site, dump_release, status, rows_read, rows_loaded, rows_rejected, rejected_pct, started_at, finished_at` | analyst_ro、web_ro、auditor |
@@ -36,7 +36,7 @@
 
 - `v_question_detail` 只取 `users.display_name`；`v_user_activity` 不取 `about_me`、`location`、`website_url`、`last_access_date`、`account_id`；`v_import_qc` 不包含 `note`、`source_file`（可能含路径 / 错误细节，完整内容留给 `auditor` 读基表）；
 - 视图按“视图所有者权限”访问基表，`web_ro` / `analyst_ro` 没有 `users`、`audit_log` 基表 SELECT 权限（`tests/security_tests.sql` 验证）；
-- 视图定义依赖 A 的 `posts` 列名与 B2 的 users 实际字段；A 的 010 正式落地后需核对（尤其 `favorite_count`、`comment_count`、`accepted_answer_id` 等）。
+- 视图定义依赖 A 的 `posts` 列名与 B2 的 users 实际字段；A 的 010 正式落地后需核对（尤其 `comment_count`、`accepted_answer_id` 等）。A 的 010 按真实 XML 不建 `posts.favorite_count`，本视图不选该列。
 
 ## 6.3  存储过程与函数
 

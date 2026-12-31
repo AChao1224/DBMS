@@ -42,7 +42,7 @@ python tests/smoke_web.py
 
 ## 与正式脚本的差异（合并前必查）
 
-1. C/B6 的 `030/050/060/070/080` 依赖 A 的 `tags`、`posts`、`comments`、`post_history`、`post_links`、`post_tag`、`tags` 与 B 的 `users`、`badges`、`votes`/`vote_types` 的列；夹具只保留 C/B6 所需的最小列。**A 的 010 正式落地后要核对列名**（尤其是 `posts.answer_count/view_count/comment_count/favorite_count`、`tags.excerpt_post_id/wiki_post_id`、`post_links.related_post_id` 等）；
+1. C/B6 的 `030/050/060/070/080` 依赖 A 的 `tags`、`posts`、`comments`、`post_history`、`post_links`、`post_tag`、`tags` 与 B 的 `users`、`badges`、`votes`/`vote_types` 的列；夹具只保留 C/B6 所需的最小列。**A 的 010 正式落地后要核对列名**（尤其是 `posts.answer_count/view_count/comment_count`、`tags.excerpt_post_id/wiki_post_id`、`post_links.related_post_id` 等）；
 2. `stg_*` 表由 B 的 `005_staging.sql` 创建，本夹具只建两个占位用于验证 080 的前缀授权；正式环境应以 B 的暂存表为准；
 3. 本地验证环境为 PostgreSQL 14.25；目标为 PostgreSQL 16，合并前需重跑（详见 `docs/test-results/c-local-validation.md`）；
 4. 真实数据导入（B 的 B4）尚未实现；`run_c_local.sh` 中的合成数据不能代表真实 bioacoustics 数据上的统计结果。

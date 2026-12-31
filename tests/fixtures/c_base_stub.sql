@@ -66,7 +66,6 @@ CREATE TABLE posts (
     title varchar(300),
     answer_count integer,
     comment_count integer,
-    favorite_count integer,
     community_owned_date timestamptz,
     closed_date timestamptz,
     content_license varchar(64),
