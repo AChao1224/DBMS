@@ -500,7 +500,7 @@ P("Stack Exchange 旗下站点（含 Stack Overflow）的公开数据转储以 X
 H2("1.2  建设目标")
 P("本方案计划交付一个可重复构建、可验证的本地数据库，具体目标如下：")
 P("（1）完成 8 个核心数据文件及随版本提供的查找/审核类文件的逆向分析，形成需求分析、ER 图、关系模式与数据字典；")
-P("（2）设计不少于 20 张表（本方案规划 27 张），具备主键、外键、唯一与检查约束，体现自引用、多值拆分、历史快照等复杂结构；")
+P("（2）设计不少于 20 张表（本方案以 22 张为基线，审核/公告文件存在时扩展为 27 张），具备主键、外键、唯一与检查约束，体现自引用、多值拆分、历史快照等复杂结构；")
 P("（3）实现可复现的 ETL 导入与数据校验，能够从原始 XML 重建核心库，并记录批次与校验信息；")
 P("（4）围绕 3 个研究问题设计索引、视图、触发器与存储过程，以 EXPLAIN 执行计划与耗时数据说明优化效果；")
 P("（5）设计基于角色的访问控制、脱敏视图与审计机制，给出隐私保护与许可合规方案；")
@@ -508,7 +508,7 @@ P("（6）实现只读前端，能够 list 各表数据，满足课程对前端�
 P("（7）形成设计文档、答辩 PPT 与源代码包，并如实记录 AI 辅助部分及其人工修改。")
 
 H2("1.3  范围与边界")
-P("**范围内**：一个 Stack Exchange 站点的公开数据转储（开发阶段使用中小站点，最终范围按数据获取条件确定）；"
+P("**范围内**：一个 Stack Exchange 站点的公开数据转储（本次使用 bioacoustics.stackexchange.com 2026-03-31 社区镜像，最终范围按数据获取条件确定）；"
   "本地关系数据库的需求、概念、逻辑与物理设计；ETL 导入与校验；索引与存储过程优化；安全与隐私设计；只读展示。")
 P("**不在范围内**：爬虫实现（以官方 Data Dump 为准）；自然语言处理或机器学习模型本身（仅设计其结果存储与查询支撑）；"
   "高并发在线服务；复杂的交互式可视化前端。")
@@ -540,7 +540,7 @@ TBL("表 2-1  任务要求与方案响应对照",
          "3 人组，按“领域竖切 + 横切职责认领”分工（第 8 章）",
          "分工表、提交记录、答辩分工"],
         ["数据库不少于 20 张表，体现键、外键",
-         "规划 27 张：转储映射/枚举核心表 20 张 + 派生与治理表 7 张；暂存表另行设置且不计数",
+         "22 张基线：8 核心 XML 表 + post_tag + content_license + 5 种子查找表 + 7 派生/治理表；审核/公告 5 张可选（有文件时 27 张）；暂存表另行设置且不计数",
          "表 7-1、DDL、数据字典"],
         ["尽可能体现工作量、复杂度、新颖性",
          "多值标签拆分、自引用问答、双角色外键、历史快照、派生分析表、导入批次血缘与审计",
@@ -813,9 +813,9 @@ H1("7  逻辑与物理设计初步方案")
 P("本章给出初步的关系模式、映射规则、约束、规范化论证、索引与数据库对象计划，以及安全隐私与 ETL 设计。"
   "所有设计需在 L1、L2 剖析后修正；表名与列名统一采用小写下划线命名。")
 
-H2("7.1  表清单（27 张）")
-P("表 7-1 为初步表清单。核心库 20 张表由转储文件映射或枚举生成，派生与治理层 7 张为设计产物；"
-  "暂存表 stg_* 与异常隔离表 stg_error 不计入 20 张表。")
+H2("7.1  表清单（22 张基线 + 5 张可选扩展）")
+P("表 7-1 为实际建库口径。基线 22 张 = 8 个核心 XML 表 + post_tag + content_license + 5 张种子查找表 + 派生与治理层 7 张；"
+  "审核/公告 5 张当前 dump 无对应 XML，不建空表，仅在文件存在时扩展为 27 张。暂存表 stg_* 与异常隔离表 stg_error 不计入表数。")
 TBL("表 7-1  表清单与领域分工",
     ["表名", "说明", "主键", "主要外键 / 约束", "来源", "负责人"],
     [
@@ -836,21 +836,22 @@ TBL("表 7-1  表清单与领域分工",
         ["link_types", "链接类型查找", "id", "—", "LinkTypes.xml", "A"],
         ["history_types", "修订类型查找", "id", "—", "HistoryTypes.xml", "A"],
         ["content_license", "内容许可字典", "code", "—", "ContentLicense 属性去重", "A"],
-        ("__GROUP__", "用户互动与审核域（10 张，B 主责）"),
-        ["users", "用户与个人资料", "id", "account_id 暂不建唯一约束（待剖析验证）", "Users.xml", "B"],
-        ["badges", "用户徽章", "id", "user_id→users", "Badges.xml", "B"],
+        ("__GROUP__", "用户互动域（基线 5 张，B 主责）"),
+        ["users", "用户与个人资料", "id", "account_id UNIQUE；真实字段 12 列（无 email_hash/profile_image_url/age）", "Users.xml", "B"],
+        ["badges", "用户徽章", "id", "user_id→users（同一用户/徽章/日期可重复，不建 UK）", "Badges.xml", "B"],
         ["votes", "投票与赏金", "id",
-         "post_id→posts；user_id→users；vote_type_id→vote_types；CHECK(bounty_amount≥0)", "Votes.xml", "B"],
-        ["vote_types", "投票类型查找", "id", "—", "VoteTypes.xml", "B"],
-        ["close_reason_types", "关闭原因字典", "id", "—（可能无直接引用列）", "CloseReasonTypes.xml", "B"],
+         "post_id→posts（NOT VALID，保留 242 个历史孤儿）；user_id→users；vote_type_id→vote_types；CHECK(bounty_amount≥0)", "Votes.xml", "B"],
+        ["vote_types", "投票类型查找", "id", "—", "种子（实际值 + 官方 schema 超集）", "B"],
+        ["close_reason_types", "关闭原因字典", "id", "—（无直接引用列，作为字典保留）", "种子（官方 schema 超集）", "B"],
+        ("__GROUP__", "可选审核/公告扩展（5 张，当前 XML 缺失，不建；有文件时启用，B 主责）"),
         ["post_notices", "帖子公告", "id",
-         "post_id→posts；post_notice_type_id→post_notice_types", "PostNotices.xml", "B"],
-        ["post_notice_types", "公告类型查找", "id", "—", "PostNoticeTypes.xml", "B"],
+         "post_id→posts；post_notice_type_id→post_notice_types", "PostNotices.xml（可选）", "B"],
+        ["post_notice_types", "公告类型查找", "id", "—", "PostNoticeTypes.xml（可选）", "B"],
         ["review_tasks", "审核任务", "id",
-         "post_id→posts；review_task_type_id→review_task_types", "ReviewTasks.xml", "B"],
-        ["review_task_types", "审核类型查找", "id", "—", "ReviewTaskTypes.xml", "B"],
+         "post_id→posts；review_task_type_id→review_task_types", "ReviewTasks.xml（可选）", "B"],
+        ["review_task_types", "审核类型查找", "id", "—", "ReviewTaskTypes.xml（可选）", "B"],
         ["review_task_results", "审核结果", "id",
-         "review_task_id→review_tasks；user_id→users", "ReviewTaskResults.xml", "B"],
+         "review_task_id→review_tasks；user_id→users", "ReviewTaskResults.xml（可选）", "B"],
         ("__GROUP__", "派生分析与治理域（7 张，C 主责）"),
         ["tag_stats", "标签统计（问题/回答数、均分等）", "tag_id", "tag_id→tags", "聚合派生", "C"],
         ["tag_cooccurrence", "标签共现对与次数", "(tag_a_id, tag_b_id)",
@@ -862,8 +863,9 @@ TBL("表 7-1  表清单与领域分工",
         ["audit_log", "审计日志（操作、对象、时间、操作者）", "id", "—（操作者为数据库角色）", "设计产物", "C"],
     ],
     [2.6, 4.2, 1.8, 5.0, 1.6, 0.8], font_size=8.0, header_size=8.5, center_cols=(2, 5))
-N("注：合计 27 张。审核/公告类 5 张表若因 dump 版本缺失而不建，仍为 22 张，满足 ≥20 张要求；"
-  "查找表中个别（如 close_reason_types）可能无直接引用列，作为字典保留并以 ETL 校验使用。审核/公告域字段以实际文件为准，由 B 在剖析后补充。")
+N("注：基线合计 22 张（A 内容 10 + B 用户互动 5 + C 派生/治理 7），满足 ≥20 张要求；"
+  "审核/公告 5 张当前无 XML，不建空表，仅在文件存在时扩展为 27 张。查找表实际 XML 也缺失，按 C1 剖析与 A 的决策种子化，"
+  "覆盖实际值并保留官方 schema 已定义超集；真实数据无 email_hash/profile_image_url/age（D-016）。")
 
 H2("7.2  逆向映射与装载规则")
 P("映射规则如下：")
@@ -887,17 +889,17 @@ TBL("表 7-2  关键字段逆向映射示例",
         ["Posts.AcceptedAnswerId", "posts.accepted_answer_id", "bigint", "是", "自引用 posts.id；触发器校验同题"],
         ["Posts.ParentId", "posts.parent_id", "bigint", "是", "自引用 posts.id；回答非空"],
         ["Posts.OwnerUserId", "posts.owner_user_id", "bigint", "是", "外键 → users.id；被删用户 → NULL"],
-        ["Posts.Tags", "post_tag(post_id, tag_id)", "—", "—", "按“|”拆分、去空格；空串不产生行"],
+        ["Posts.Tags", "post_tag(post_id, tag_id)", "—", "—", "同时兼容 `<a><b>`（本包实测）与旧格式 `a|b`；去空格，空串不产生行"],
         ["Posts.Body", "posts.body", "text", "是", "保留 HTML；不解释内容"],
         ["Posts.ContentLicense", "posts.content_license", "varchar(64)", "是", "外键 → content_license.code"],
         ["Posts.CreationDate", "posts.creation_date", "timestamptz", "否", "ISO 8601 → UTC"],
         ["Users.Id", "users.id", "bigint", "否", "主键"],
-        ["Users.EmailHash", "users.email_hash", "varchar(64)", "是", "敏感字段；脱敏视图不暴露"],
-        ["Users.AboutMe", "users.about_me", "text", "是", "敏感字段"],
+        ["Users.AccountId", "users.account_id", "bigint", "否", "UNIQUE；跨站点账号标识，不进入 v_users_public"],
+        ["Users.AboutMe", "users.about_me", "text", "是", "敏感字段；脱敏视图不暴露"],
         ["Votes.VoteTypeId", "votes.vote_type_id", "smallint", "否", "外键 → vote_types.id"],
         ["Votes.BountyAmount", "votes.bounty_amount", "integer", "是", "CHECK ≥ 0"],
         ["Badges.Date", "badges.date", "timestamptz", "否", "ISO 8601 → UTC"],
-        ["PostHistory.RevisionGUID", "post_history.revision_guid", "uuid", "是", "先验证唯一性，再决定是否加 UK"],
+        ["PostHistory.RevisionGUID", "post_history.revision_guid", "uuid", "是", "不建 UK：4,688 行 / 3,291 个 GUID，803 组重复（D-026）"],
         ["PostHistory.UserDisplayName", "post_history.user_display_name", "varchar(150)", "是", "历史快照，不随 users 更新"],
         ["PostLinks.RelatedPostId", "post_links.related_post_id", "bigint", "否", "外键 → posts.id"],
     ],
@@ -905,16 +907,16 @@ TBL("表 7-2  关键字段逆向映射示例",
 N("注：完整映射（含全部字段）由数据字典承载；本表仅列示范字段。类型可按 DBMS 调整，但源 ID 一律保留。")
 
 H2("7.3  键、约束与完整性")
-P("（1）**主键与唯一**：源 Id 作主键；tags.tag_name 唯一；post_tag、tag_cooccurrence 用复合主键；"
-  "users.account_id、badges 等的额外唯一性“先剖析、后加约束”，不凭文档猜测；")
+P("（1）**主键与唯一**：源 Id 作主键；tags.tag_name 唯一（区分大小写）；post_tag、tag_cooccurrence 用复合主键；"
+  "B2 已实测 users.account_id 3,874 个值无重复、无空值，建 UNIQUE；badges 存在重复组，不建 UK，均以实际数据为准；")
 P("（2）**多角色外键**：posts.owner_user_id 与 last_editor_user_id 均指向 users；post_links.post_id 与 related_post_id 均指向 posts；"
   "post_history.user_id 是编辑者而非作者；这些语义必须在数据字典中写明，避免误用；")
 P("（3）**引用动作**：转储是历史归档数据，外键采用 NO ACTION / RESTRICT，不做级联删除；清理按依赖逆序显式执行；"
   "导入阶段允许可延迟约束或分阶段校验，避免装载顺序问题；")
 P("（4）**NULL 语义**：posts.parent_id 对问题为空、owner_user_id 对被删用户为空，这些 NULL 有业务含义，"
-  "不能用 0 或空串替代；owner_display_name 保存快照；负 Id 是否出现以剖析为准；")
+  "不能用 0 或空串替代；owner_display_name 保存快照；Users 中存在 Id=-1 的 Community 哨兵行，内容表对 -1 的引用不是孤儿，保留不删（D-024）；")
 P("（5）**检查约束示例**：votes.bounty_amount ≥ 0；tag_cooccurrence 要求 tag_a_id < tag_b_id 防重复对；"
-  "若剖析确认唯一，post_history.revision_guid 可加唯一约束；")
+  "post_history.revision_guid 实测不唯一（803 组重复），不建唯一约束（D-026）；")
 P("（6）**跨行约束**：accepted_answer_id 必须指向同一问题（同 parent_id）且 post_type_id 为回答；普通外键无法表达，"
   "使用 BEFORE INSERT/UPDATE 触发器校验，违规行进入隔离表或报错；触发器逻辑写入设计文档并测试；")
 P("（7）**对转储完整性的保守处理**：不假设源数据完全满足引用完整性。ETL 统计孤儿率；对“被删用户”类孤儿"
@@ -931,7 +933,8 @@ P("（4）**BCNF**：核心表在消除上述传递依赖后检查函数依赖�
 P("（5）**有意的受控冗余**：posts.owner_display_name、post_history.user_display_name 是历史快照；"
   "tag_stats、tag_cooccurrence、user_activity_summary 是分析性能的预计算表。前者不参与基础实体事实定义，"
   "后者可重算，均不破坏核心模式的 3NF/BCNF；派生表须写明“为何保留—如何刷新—何时重建”。")
-P("（6）**结论**：核心 20 张表按 3NF/BCNF 设计，派生表作为受控冗余，在报告中给出论证与一致性窗口说明。")
+P("（6）**结论**：基线中 15 张核心表（8 核心 XML + post_tag + content_license + 5 种子查找）按 3NF/BCNF 设计，"
+  "派生 7 表作为受控冗余；可选审核/公告 5 表在有文件时按同一原则扩展，报告中给出论证与一致性窗口说明。")
 
 H2("7.5  索引设计（计划）")
 P("原则：每个外键列有索引覆盖；查询驱动而非全列建索引；导入时先装载后建索引，最后 ANALYZE；"
@@ -958,32 +961,33 @@ TBL("表 7-3  索引设计计划",
     [2.2, 4.0, 1.5, 5.1, 3.2], font_size=8.2, center_cols=(2,))
 
 H2("7.6  视图、触发器与存储过程")
-TBL("表 7-4  数据库对象设计计划",
-    ["对象", "类型", "功能 / 用途"],
+TBL("表 7-4  数据库对象设计（对象总账 6 视图 + 4 过程 + 3 触发器 + 1 函数）",
+    ["对象", "类型", "功能 / 用途", "主责"],
     [
-        ["v_question_detail", "视图", "问题 + 用户 + 采纳答案摘要"],
-        ["v_tag_usage", "视图", "标签的帖子数与得分汇总（RQ1）"],
-        ["v_user_activity", "视图", "用户发帖/回答/投票/徽章汇总（RQ3）"],
-        ["v_users_public", "视图（脱敏）", "公开字段；隐藏 about_me、email_hash、website_url 等"],
-        ["v_import_qc", "视图", "批次行数核对与孤儿统计"],
-        ["sp_refresh_tag_stats", "存储过程", "重算 tag_stats"],
-        ["sp_refresh_tag_cooccurrence", "存储过程", "重算 tag_cooccurrence"],
-        ["sp_refresh_user_activity", "存储过程", "重算 user_activity_summary"],
-        ["sp_run_analysis", "存储过程", "创建分析任务并把结果写入 analysis_result"],
-        ["trg_accept_answer_check", "触发器", "校验 accepted_answer_id 指向同题回答"],
-        ["trg_tag_stats_inc", "触发器", "post_tag 增删后增量维护 tag_stats"],
-        ["trg_users_audit", "触发器（审计）", "users 敏感字段变更写入 audit_log"],
-        ["fn_orphan_report", "函数", "统计孤儿引用，供质检调用"],
+        ["v_question_detail", "视图", "问题 + 用户 + 采纳答案摘要（不含不存在的 favorite_count）", "C（B6）"],
+        ["v_tag_usage", "视图", "标签的帖子数与得分汇总（RQ1）", "C（B6）"],
+        ["v_user_activity", "视图", "用户发帖/回答/投票/徽章汇总（RQ3；仅公开字段）", "C（B6）"],
+        ["v_users_public", "视图（脱敏）", "7 个公开列；隐藏 about_me、location、website_url、last_access_date、account_id", "C（080）"],
+        ["v_audit_public", "视图（脱敏）", "审计日志公开列，隐藏 detail", "C（080）"],
+        ["v_import_qc", "视图", "批次行数核对与孤儿统计（隐藏 note/source_file）", "C（B6）"],
+        ["sp_refresh_tag_stats", "存储过程", "重算 tag_stats（不写生成列 avg_score）", "C（B6）"],
+        ["sp_refresh_tag_cooccurrence", "存储过程", "全量重建 tag_cooccurrence，重复执行结果一致", "C（B6）"],
+        ["sp_refresh_user_activity", "存储过程", "重算 user_activity_summary（含零活跃用户）", "C（B6）"],
+        ["sp_run_analysis", "存储过程", "创建分析任务并把代表性结果写入 analysis_result；失败保留 failed", "C（B6）"],
+        ["trg_accept_answer_check", "触发器", "校验 accepted_answer_id 指向同题回答", "C（B6）"],
+        ["trg_tag_stats_inc", "触发器", "post_tag 增删后按标签重算 tag_stats（支持导入跳过）", "C（B6）"],
+        ["trg_users_audit", "触发器（审计）", "users 敏感字段变更写入 audit_log（不记值）", "C（080）"],
+        ["fn_orphan_report", "函数", "统计 17 项孤儿引用，供质检调用", "C（B6）"],
     ],
-    [4.7, 2.1, 9.2], font_size=8.5)
-N("说明：批量导入时行级触发开销较大，可采用“导入后统一刷新 + 增量触发器仅用于在线增量”的组合；"
-  "报告需给出两种方式的耗时对比与一致性分析，体现性能与安全的权衡。")
+    [4.5, 2.0, 7.9, 1.6], font_size=8.3, center_cols=(3,))
+N("说明：B6（050/060/070）已由 C 接管；全部例程 SECURITY DEFINER、PUBLIC 默认 EXECUTE 已收回并按角色授权。"
+  "批量导入使用 sedb.skip_tag_stats_trigger 跳过增量触发器，导入后统一刷新；`fn_orphan_report` 在真实数据上报告 votes.post_id 存量孤儿 242 行（D-018）。")
 
 H2("7.7  安全与隐私设计")
 P("本地研究环境的主要风险为越权读取个人信息、SQL 注入、恶意 XML、误删误改归档数据以及结果泄露。设计如下：")
 P("（1）**角色与最小权限**（见表 7-5）：建库、导入、分析、展示分开授权；高危 DDL 只由 db_owner 执行；")
-P("（2）**列级权限与脱敏视图**：users 的 about_me、location、website_url、email_hash、profile_image_url 等不对前端开放；"
-  "对外使用 v_users_public；研究分析确需时走 analyst_ro 并记录用途；")
+P("（2）**列级权限与脱敏视图**：users 的 about_me、location、website_url、last_access_date、account_id 不对前端开放（真实数据无 email_hash/profile_image_url）；"
+  "对外使用 v_users_public；研究分析同样不能直接读 users 基表，只能通过 v_users_public 取公开列；")
 P("（3）**行级安全（可选，PostgreSQL RLS）**：对敏感表加基于角色的策略，仅允许特定角色读取；"
   "作为“进一步安全设计”写入报告并附测试；")
 P("（4）**防注入**：前端与脚本全部参数化查询；只读连接；不拼接用户输入；存储过程权限最小化；")
@@ -997,10 +1001,10 @@ TBL("表 7-5  数据库角色与权限",
     ["角色", "用途", "权限（最小必要）"],
     [
         ["db_owner", "建库、迁移", "全部 DDL；日常查询不使用该账号"],
-        ["etl_writer", "ETL 导入", "stg_* 与核心表 INSERT/UPDATE/DELETE；调用导入相关过程；无 DDL"],
-        ["analyst_ro", "研究分析", "核心表 SELECT（users 敏感列除外，按列授权）；派生表经过程刷新；结果表读写"],
-        ["web_ro", "前端展示", "仅 v_* 视图 SELECT（含 v_users_public）；不可访问基表"],
-        ["auditor", "审计与质检", "audit_log、import_batch、v_import_qc 的 SELECT"],
+        ["etl_writer", "ETL 导入", "暂存表与核心表导入所需 DML；import_batch 读写；调用 3 个刷新过程与 fn_orphan_report；无 DDL，不能读写 audit_log"],
+        ["analyst_ro", "研究分析", "20 张非敏感基表与 6 视图 SELECT；3 个刷新过程 + sp_run_analysis 可执行；不能直读 users/audit_log 基表"],
+        ["web_ro", "前端展示", "20 张非敏感基表 + 6 视图 SELECT（含 v_users_public/v_audit_public）；不能访问 users/audit_log 基表；不能执行任何例程"],
+        ["auditor", "审计与质检", "audit_log、import_batch、v_import_qc、v_users_public、v_audit_public SELECT；可执行 fn_orphan_report"],
     ],
     [2.6, 3.2, 10.2], font_size=8.7, center_cols=(0,))
 P("**安全测试**：越权查询测试（web_ro 访问敏感列应失败）、SQL 注入尝试、XXE 样例、触发器约束验证，"
@@ -1029,12 +1033,12 @@ TBL("表 8-1  三人分工",
         ["A（建模与需求）", "内容域 10 张表",
          "需求分析、逆向映射、全库 ER 与规范化论证、数据字典",
          "多值拆分与规范化论证"],
-        ["B（物理实现与性能）", "用户互动与审核域 10 张表",
-         "导入程序、物理约束、索引/视图/触发器/存储过程、性能与 EXPLAIN 实验",
+        ["B（物理实现与性能）", "用户互动域 5 张表（审核/公告 5 张为可选扩展）",
+         "导入程序与 ETL、物理约束、索引与性能（B5）、性能与 EXPLAIN 实验、从零重建（B7）、报告 5/7/8 章与 PPT 5/7 页（B8）",
          "实测性能对比与优化"],
-        ["C（数据治理与交付）", "派生分析与治理域 7 张表",
-         "安全与隐私、前端、报告统稿、PPT、AI 贡献台账",
-         "安全隐私与可复现交付"],
+        ["C（数据治理与交付）", "派生分析与治理域 7 张表 + B6 视图/过程/触发器（接管）",
+         "B6 的 050/060/070 与测试、安全与隐私、前端、真实数据复跑、报告 6 章与 9–11 章、PPT 8–11 页、统稿与 AI 贡献台账",
+         "安全隐私、B6 闭环与可复现交付"],
     ],
     [2.6, 3.4, 6.2, 3.8], font_size=8.8, center_cols=())
 
@@ -1047,10 +1051,11 @@ TBL("表 8-2  交付物责任矩阵",
         ["逆向映射与数据字典", "A", "B", "C"],
         ["ER 图与规范化论证", "A", "B", "C"],
         ["内容域 DDL", "A", "B", "—"],
-        ["用户互动与审核域 DDL", "B", "A", "C"],
+        ["用户互动域 DDL（基线 5 张；审核/公告 5 张可选）", "B", "A", "C"],
         ["派生/治理域 DDL", "C", "A", "B"],
         ["导入程序与校验", "B", "C", "A（提供映射规则）"],
-        ["索引 / 视图 / 触发器 / 存储过程", "B", "A", "C"],
+        ["索引与性能（B5）", "B", "A", "C"],
+        ["视图/触发器/存储过程（B6，C 接管）", "C", "A、B", "—"],
         ["性能测试与优化", "B", "A", "C"],
         ["安全与隐私", "C", "A", "B"],
         ["前端", "C", "B", "A"],
@@ -1068,7 +1073,7 @@ P("（2）**阶段冻结**：ER 冻结（G1）前不写最终 DDL；DDL 冻结�
 P("（3）**站会与阻塞**：每周一次 15 分钟站会（上周产出、阻塞、本周承诺）；同一阻塞持续两次站会即升级全员处理；")
 P("（4）**AI 台账**：每次使用 AI 记录日期、工具、提示、输出去向、采纳与修改（模板见附录 B）；C 汇总为报告附录与 AI 贡献声明；")
 P("（5）**答辩准备**：两轮模拟答辩；每人至少被问一次非主责领域问题；每人准备 3 个跨领域问答；"
-  "PPT 每人有高光页（A：规范化与多值拆分；B：索引/存储过程性能对比；C：安全隐私与 AI 迭代）。")
+  "PPT 每人有高光页（A：规范化与多值拆分；B：索引与性能实验；C：B6 视图/过程/触发器闭环、安全隐私与 AI 迭代）。")
 P("（6）**报告随做随写**：各章在 G2 前完成初稿；C 只统稿不改内容；T-1 周完成全稿与 PPT。")
 
 # ==========================================================================
@@ -1132,25 +1137,27 @@ TBL("表 11-1  最终交付物",
 H2("11.2  源代码包目录结构")
 CODE("""stackexchange-db/
 ├─ README.md               # 数据版本、许可、重建步骤、环境要求
-├─ docs/                   # 需求、ER、数据字典、性能、安全、AI 贡献声明
+├─ docs/                   # 需求、ER、数据字典、性能、安全、AI 贡献声明、报告 01–11
 ├─ sql/
-│  ├─ 001_schema.sql       # 建表与主键
-│  ├─ 002_constraints.sql  # 外键、唯一、检查约束
-│  ├─ 003_indexes.sql      # 索引
-│  ├─ 004_views.sql        # 视图（含脱敏视图）
-│  ├─ 005_triggers.sql     # 触发器
-│  ├─ 006_procedures.sql   # 存储过程/函数
-│  ├─ 007_security.sql     # 角色与授权
-│  └─ 008_verify.sql       # 校验与统计
-├─ etl/
-│  ├─ import_dump.py       # XML 流式解析与装载
-│  └─ config.example.yaml  # 路径、批次大小等
-├─ web/                    # Flask 只读列表页
-├─ analysis/               # RQ1–RQ3 查询与派生计算
-├─ tests/                  # 行数核对、约束与安全测试脚本
-└─ ai-log/                 # AI 贡献台账（按成员分文件）""")
-N("注：README 需写明“从零重建”的顺序：建库 → 建表/约束 → 导入 → 建索引/视图/触发器/存储过程 → 校验；"
-  "并注明 dump 版本与 SHA256。")
+│  ├─ 005_staging.sql                  # 暂存层
+│  ├─ 010_content_schema.sql           # A 内容域 10 表 + 种子
+│  ├─ 015_content_user_fks.sql         # A 内容→users 的 4 个外键（D-022）
+│  ├─ 020_users_review_schema.sql      # B 用户互动域（+可选审核表）
+│  ├─ 025_votes_post_fk_not_valid.sql  # 导入后建 NOT VALID FK（保留 242 孤儿）
+│  ├─ 030_derived_governance_schema.sql# C 派生/治理 7 表
+│  ├─ 040_indexes.sql                  # B5 索引
+│  ├─ 050_views_query.sql              # C 接管 B6：4 查询视图
+│  ├─ 060_procedures.sql               # C 接管 B6：4 过程 + fn_orphan_report
+│  ├─ 070_triggers.sql                 # C 接管 B6：2 业务触发器
+│  ├─ 080_security.sql                 # C 角色/脱敏视图/审计触发器
+│  └─ run_all.sql                      # 005→010→020→015→030→040→050→060→070→080
+├─ etl/import_dump.py                  # XML 流式解析与装载（禁用 DTD/XXE）
+├─ web/                                # Flask 只读列表页（动态对象发现）
+├─ analysis/                           # RQ1–RQ3 查询
+├─ tests/                              # verify_*、security_tests、b6_objects_tests、smoke_web
+└─ ai-log/                             # AI 贡献台账（A/B/C + summary）""")
+N("注：README 已写明“从零重建”顺序：建库 → `run_all.sql`（005→010→020→015→030→040→050→060→070→080）→ 导入真实数据（ETL 末尾刷新派生层并按 025 等价逻辑建 `fk_votes_post` NOT VALID）→ 校验；"
+  "并注明 dump 版本与 SHA256。`025` 不在 `run_all` 中，必须等真实数据导入后再建立 NOT VALID FK。")
 
 H2("11.3  设计文档建议目录")
 P("1  需求分析（背景、使用者、功能/非功能需求、研究问题、业务规则）；")
@@ -1166,12 +1173,12 @@ P("10  前端展示；")
 P("11  分工、总结与 AI 贡献声明。")
 P("附录：数据字典、校验报告、AI 交互记录。")
 
-H2("11.4  PPT 结构建议（12 页以内）")
-P("1 封面与题目；2 数据源与逆向思路（架构图）；3 需求分析（3 个研究问题）；4 ER 图与核心联系；"
-  "5 表清单（27 张）与派生层；6 规范化与关键约束（自引用/多值/历史快照）；7 索引与查询优化（EXPLAIN 对比）；"
-  "8 触发器/存储过程与导入管道；9 安全与隐私（角色/脱敏/审计）；10 前端演示（list 各表）；"
-  "11 AI 贡献与迭代（采纳/否决/人工修改）；12 分工与总结。")
-P("答辩分工：A 讲 2–4、6；B 讲 5、7、8；C 讲 9–11；全员参与问答。")
+H2("11.4  PPT 结构（12 页，定稿）")
+P("1 封面与题目；2 数据源与逆向思路（A）；3 需求分析与 3 个研究问题（A）；4 ER 图与核心联系（A）；"
+  "5 表清单（22 张基线 + 5 张可选）、派生层与真实规模（B）；6 规范化与关键约束（A）；7 索引与查询优化（B，EXPLAIN 对比）；"
+  "8 视图/过程/触发器与对象总账 6+4+3+1（C，B6）；9 安全与隐私（C，角色/脱敏/审计）；10 前端展示（C，只读列表）；"
+  "11 AI 贡献与迭代（C，采纳/否决/人工修改）；12 分工、验证与总结（C）。")
+P("答辩分工：A 讲 2–4、6；B 讲 5、7；C 讲 8–11 与总结；全员参与问答。")
 
 # ==========================================================================
 # 附录
@@ -1184,7 +1191,7 @@ TBL("表 A-1  待确认决策清单",
         ["1", "DBMS", "PostgreSQL / MySQL / openGauss", "PostgreSQL 16（或按课程信创要求 openGauss）", "B", "T-6", "待定"],
         ["2", "站点与 dump 版本", "站点名称、发布日期、下载 URL、SHA256", "先用中小站点，锁定发布日期", "B", "T-5", "待定"],
         ["3", "全量还是抽样", "Stack Overflow 全量 / 分层抽样", "先小站点跑通，全量取决于磁盘与时间", "B", "T-5", "待定"],
-        ["4", "审核/公告文件是否存在", "实际解压清单", "缺失则相关 5 表不建，仍 ≥20 张", "B", "T-5", "待剖析"],
+        ["4", "审核/公告文件是否存在", "实际解压清单", "实测缺失 → 22 张基线，不建空表；有文件时扩展为 27 张", "B", "T-5", "已定"],
         ["5", "前端技术", "Flask / Streamlit", "Flask + Bootstrap 只读列表", "C", "T-3", "待定"],
         ["6", "报告模板与答辩安排", "学校模板、时长、是否每人答辩", "按通用模板，按课程通知", "C", "T-6", "待确认"],
         ["7", "研究问题最终版", "表 4-2 的三个候选", "采纳 RQ1–RQ3", "全员", "T-5", "待定"],
@@ -1199,7 +1206,7 @@ P("每次使用 AI 后当日填写；不得把 AI 输出直接作为定稿。对
 TBL("表 B-1  AI 贡献记录模板",
     ["日期", "成员", "工具/模型", "任务/问题", "提示摘要", "输出去向", "采纳情况", "人工修改/验证"],
     [
-        ["（示例）", "A", "—", "生成 posts 表 DDL 初稿", "列出字段与约束", "sql/001_schema.sql", "部分采纳",
+        ["（示例）", "A", "—", "生成 posts 表 DDL 初稿", "列出字段与约束", "sql/010_content_schema.sql", "部分采纳",
          "逐字段核对 XML，删除臆造列，补充可空性"],
         ["", "", "", "", "", "", "", ""],
         ["", "", "", "", "", "", "", ""],

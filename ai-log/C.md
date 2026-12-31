@@ -1,6 +1,6 @@
 # AI 贡献记录 — C 成员/任务
 
-- 记录人：C 任务分支（`c-deliver` 已合入 `main`；当前 B6 工作分支 `c-b6`）
+- 记录人：C 任务分支（`c-deliver`、`c-b6` 已合入 `main`；当前收尾分支 `c-finish`）
 - 工具 / 模型：DeepSeek Harness（deepseek-flash）
 - 说明：按总体方案附录 B 的模板逐条记录；**以下均为 AI 生成的初稿**，已做自动化本地验证（合成数据），但**尚未经小组成员人工复核**；采纳与最终修改情况由 C / 小组确认后在“人工修改/验证”列更新。
 
@@ -15,6 +15,7 @@
 | 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | C1 真实 dump 获取（用户问“dump 你能解决吗”） | “dump你能解决吗” | `docs/data.md`；`docs/profiling/generated/bioacoustics.stackexchange.com.md`；`tools/profile_c_inputs.py`（Tags 双格式解析、Tags.xml 对账、枚举完整取值） | 已采纳 | 自动化：经 `hf-mirror.com` 下载 1,893,635 字节 7z（SHA-256 `8cfd761b…`）；`py7zr` 解压；真实剖析运行通过；实测 Tags 全为 `<tag1><tag2>` 并修正工具 | archive.org / huggingface.co 在本机不可达；该数据集为社区镜像（非官方 Archive.org 原包），来源与限制已记录；C3/C5 真实入库结果仍待 B 的 ETL |
 | 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | 本地验证记录与测试夹具 | “实现 C 任务” | `tests/fixtures/*`；`docs/test-results/c-local-validation.md`、`.log`、`web-smoke-output.txt`；`docs/screenshots/*.png` | 初稿 | 自动化：整套脚本退出码 0；日志与截图已留档 | 合成验收夹具，合并前由 A/B 正式脚本替换 |
 | 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | B6 接管：050 视图 / 060 过程 / 070 触发器；080 按真实 users 字段修正 | 用户转发 B 的《B_C剩余任务分配方案_给C.md》并说“继续” | `sql/050_views_query.sql`、`060_procedures.sql`、`070_triggers.sql`；`tests/b6_objects_tests.sql`；`docs/planning/b-c-split.md`；`docs/report/06_views_triggers_procedures.md`、`ppt_slide_08.md`；`080_security.sql`（删除 email_hash/profile_image_url 引用、收回 PUBLIC EXECUTE） | 已采纳（待人工复核） | 自动化：PG14.25 合成夹具上 `run_c_local.sh` 通过；安全测试 5 节、B6 测试 5 节全部 PASS；前端 18 项 PASS；080 修正后夹具/测试同步 | 依据 B2（D-016～D-018）；A 的 010 / B 的 020 仍未落地（D-021）；真实数据与 PG16 复跑待做 |
+| 2026-12-31 | C（AI 辅助） | DeepSeek Harness（deepseek-flash） | 检查仓库更新并完成 C 收尾：真实数据复跑、RQ2 修复、报告/PPT/Word 合稿、两份 Word 分工方案同步 | “检查仓库里的更新内容，把c的任务完成，该改的地方改” | `analysis/RQ2_answer_quality.sql`（NULL 分组修复）；`docs/analysis_results.md`（真实结果）；`docs/test-results/c-real-*`；`docs/report/09–11`；`docs/report/06`、`ppt_slide_08.md`；`build_final_report.py`、`make_final_ppt.py`；`generate_plan_docx.py`、`make_task_plan_docx.py`；最终 Word/PPT；`docs/screenshots/real_*`；`docs/decisions.md` D-029 | 已采纳（自动验证） | 自动化：独立库 `sedb_c_real`（WSL PG14.25，A/B/C 正式脚本 + B4 ETL，bioacoustics 真实数据）上 security 5 节、B6 5 节、RQ1–RQ3、web 18 项全部通过（B6 孤儿注入因真实 FK SKIP）；重新抓取真实页面截图；A 的 `a-sync` 并入本分支；Word/PPT 重新生成并用 PowerPoint 渲染检查 | B6 真实数据复跑关闭；尚余主库 `sedb` 的 G4 导入验收与 PG16 真实库 B6 复跑待小组/B 确认；报告、PPT 与两份 Word 均已更新 |
 
 ## 人工复核清单（C 成员填写）
 
@@ -26,7 +27,8 @@
 - [ ] B6 接管：确认 C 接管 050/060/070 与报告第 6 章/PPT 第 8 页（D-019）；确认 080 删除 `email_hash` / `profile_image_url`（D-016/D-008）；
 - [ ] 确认 B6 实现口径（D-020）：`sp_run_analysis` 代表性结果集、`trg_accept_answer_check` 的 ETL 顺序要求、`fn_orphan_report` 17 项检查；
 - [ ] 取得真实 dump 后运行 `tools/profile_c_inputs.py` 并回填 C1 文档（已完成一次，换站点/版本时重跑）；
-- [ ] 用 A 的正式 010、B 的正式 020/ETL + C 的 050/060/070/080，在 PostgreSQL 16 上重跑 `tests/security_tests.sql`、`tests/b6_objects_tests.sql`、`tests/smoke_web.py` 与 RQ1–RQ3。
+- [ ] 用 A 的正式 010、B 的正式 020/ETL + C 的 050/060/070/080，在 PostgreSQL 16 上重跑 `tests/security_tests.sql`、`tests/b6_objects_tests.sql`、`tests/smoke_web.py` 与 RQ1–RQ3。（C 已在 PG14.25 真实数据复跑；B 的 PG16 真实库完成了 security/RQ/web，B6 为合成夹具；G4 主库待确认）
+- [ ] 确认 C 在 `c-finish` 中关闭的旧状态句、D-029（RQ2 `is_accepted` 修复）与最终交付物（Word/PPT/验收）；逐条见 `docs/acceptance.md`。
 
 ## 说明
 

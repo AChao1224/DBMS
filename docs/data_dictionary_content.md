@@ -4,7 +4,7 @@
 - 对应 DDL：`sql/010_content_schema.sql`（10 张内容表）与 `sql/015_content_user_fks.sql`（4 个跨域外键）
 - 剖析依据：`docs/profiling/content.md`（A2，真实 dump）
 - 数据版本：`bioacoustics.stackexchange.com`，2026-03-31 社区镜像，详见 `docs/data.md`
-- 状态：**A 的 10 张表字段 100% 已映射**；B/C 域明细汇总见 `docs/data_dictionary.md`（B 的 020 未合入时以 B 的正式 DDL 为准）
+- 状态：**A 的 10 张表字段 100% 已映射**；B/C 域明细汇总见 `docs/data_dictionary.md`。B 的 020/005/015/run_all 已合入（`308f823`），A 的 010/015 已与真实数据联调（C 的 `c-real-data-validation.md`）
 
 ## 1 映射口径
 
@@ -201,9 +201,10 @@
 - `PostHistory.RevisionGUID` 803 个重复组，不能设唯一；`ContentLicense` 在 PostHistory 缺 192 行；`Body` 有 18 个空串、`PostHistory.Text` 有 36 个空串，均保留为空串，不擅自改 NULL。
 - 查找表 XML 缺失，种子取自实际枚举 + 官方 schema；审核/公告 5 表不建（22 张基线）。
 
-## 12 未决与依赖
+## 12 未决与依赖（已更新）
 
-1. B 的 `020` 尚未合入；以上 4 个 users 外键的参数/顺序需 B 在 `run_all.sql` 落实。
-2. B 的 `users` 是否保留 `Id=-1` 的哨兵行（B2 确认 Users 含 Community `Id=-1`）；C 的 `080` 原 `trg_users_audit`/`UPDATE OF` 引用本 dump 没有的 `EmailHash`/`ProfileImageUrl`——B2/A2 均确认实际 12 列无这两列，C 已在 `c-b6` 删除；main 合并需带上（D-008/D-016）。A 不为 B 造假列；B 的 020 按 B2 实际字段落地。
+1. ~~B 的 `020` 尚未合入；以上 4 个 users 外键的参数/顺序需 B 在 `run_all.sql` 落实~~：B 的 `020`/`005`/ETL 已合入，`sql/run_all.sql` 已按 `005→010→020→015→030→040→050→060→070→080` 落实；真实数据验证通过。
+2. ~~B 的 `users` 是否保留 `Id=-1` 的哨兵行~~：B2 确认真实 `Users` 含 Community `Id=-1`，ETL 保留，内容表 -1 引用通过约束检查（D-024）；C 的 `080` 已删除 `email_hash`/`profile_image_url` 引用（D-008/D-016）。
 3. 若使用官方 Archive.org 原包或换站点，需重跑 A2，确认枚举值、Tags 格式、ContentLicense 与 Users 列，再同步本字典/010。
 4. 规范化的文字论证见 `docs/design_notes.md` 第 5 节。
+5. `close_reason_types` 去留、D-006/D-015/D-018 等待小组确认，见 `docs/decisions.md` 与 `docs/acceptance.md`。

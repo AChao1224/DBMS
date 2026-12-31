@@ -2,8 +2,8 @@
 
 - 日期：2026-12-31
 - 来源：B 的《B_C剩余任务分配方案_给C.md》（2026-12-31，待讨论稿）
-- 状态：**C 已按该方案接管 B6 并开始实现**（分支 `c-b6`）；B 侧的确认与 A 的前置依赖仍待完成
-- 关联：`CHANGELOG.md`、`docs/decisions.md`、`sql/README.md`、`tests/README.md`
+- 状态：**已执行完毕**。C 接管的 B6 已合入 `main`；A 的 010/015、B 的 020/005/040/ETL 已合入；真实数据全链路复跑与 C6/C7/C8 收尾在 `c-finish` 分支完成
+- 关联：`CHANGELOG.md`、`docs/decisions.md`、`sql/README.md`、`tests/README.md`、`docs/test-results/c-real-data-validation.md`
 
 ## 1  分配结论
 
@@ -38,19 +38,20 @@ C 负责并已在 `c-b6` 分支实现：
 - 不重复创建 D-009 已列出的局部索引；
 - 安全修正（原方案第 49 行）：`080` 的 `trg_users_audit` 已按 B2 真实字段（D-016）删除 `email_hash`、`profile_image_url` 引用；`v_users_public` 复核为 7 个公开列；夹具与安全测试同步更新。
 
-## 3  阻塞与待确认
+## 3  已解除的阻塞（原状态）
 
-1. **A 的 `010_content_schema.sql`、`docs/requirements.md`、`docs/er_model.*`、`docs/data_dictionary.md` 尚未进入仓库**：B3/B4/B5/B6/B7 的正式联调都依赖它们。C 的 B6 目前按 A 的预期列名 + B2 的 users 实际字段在合成夹具上验证；A 的 010 落地后须立即核对列名并重跑（见 `docs/decisions.md` D-019/D-020）。
-2. **B 的 020 尚未落地**：`050/060/070` 的 users 相关引用以 B2 实际字段为准；若 B 的 020 列名不同，同步更新 050/080 与测试。
-3. **B4 尚未实现**：真实数据导入未完成；C3/C5 真实结果、B6 在真实数据上的 `sp_run_analysis` / RQ / 前端数据待 B4 完成后重跑。B 已有 CLI 骨架 `etl/import_dump.py`。
-4. **C6/C7/C8 是否因 B6 被挤压**：原方案建议如被挤压可由 B 接 README 技术段或部分统稿/验收；当前 C 已同时交付 B6 的文档草稿，后续以实际进度再议。
-5. **B5 性能实验站点**：bioacoustics 约 1.86k 帖子，EXPLAIN 对比可能不明显；是否换中等站点或写成“样本案例分析”待小组决定（D-015 的扩展问题）。
-6. **Word 分工文档**：两份 docx 及其生成脚本中 B6 仍记为 B 负责；需要确认后更新 `generate_plan_docx.py` / `make_task_plan_docx.py` 并重新生成（不要手改 docx）。本次未改 Word 生成脚本。
+以下为 2026-12-31 早期记录的阻塞，均已在后续提交中解除：
 
-## 4  下一步（B6 完成后的联调顺序）
+1. **A 的 010/015 已合入**（`c8071a0`，含 `docs/requirements.md`、ER、数据字典）；B6 的列名已与正式 010 对齐（`v_question_detail` 删除 `favorite_count`），A 的 `a-sync` 已把报告 1–4 的旧状态句同步（并入 `c-finish` 的 9228be4）。
+2. **B 的 020 已合入**（`308f823`）；`050/060/070/080` 与 B2/020 的真实字段一致，测试同步更新。
+3. **B4 已实现并合入**（`308f823`）；真实 bioacoustics 数据已在 B 的 PG16 测试库与 C 的 PG14.25 独立库 `sedb_c_real` 导入；C 的 security/B6/RQ/web 已在真实数据上重跑（见 `docs/test-results/c-real-data-validation.md`）。
+4. **C6/C7/C8 已完成**：报告 9–11 章与 PPT 9–11 页、README、`ai-log/summary.md`、最终 Word/PPT、两份 Word 分工方案更新在 `c-finish`；最终验收与证据索引见 `docs/acceptance.md`、`docs/report/11_division_summary.md` 与 `ai-log/summary.md`。
+5. **B5 性能实验站点**：维持 bioacoustics 小站点“样本案例分析”口径（D-015 待小组最终确认是否换中等站点）；B5 的 4 组 EXPLAIN 已合入。
+6. **Word 分工文档**：`generate_plan_docx.py`、`make_task_plan_docx.py` 已更新（B6 归 C；22 张基线 + 5 张可选扩展 = 有文件时 27 张），并重新生成两份 `.docx`。
 
-1. A 给出一版最小可用 `010` + ER + 数据字典（表名/列名/主键/外键）；
-2. B 落地 `020`、`005`、ETL 与 `040`；B 的 `run_all.sql` 按 `005 → 010 → 020 → 030 → 040 → 050 → 060 → 070 → 080` 顺序；
-3. 在 PostgreSQL 16 上从空库执行 `run_all.sql`，导入 bioacoustics 真实数据，运行 `sp_refresh_*`；
-4. 重跑 `tests/security_tests.sql`、`tests/b6_objects_tests.sql`、`tests/smoke_web.py`、RQ1–RQ3，更新 `docs/test-results/`；
-5. 更新 CHANGELOG、decisions、README；C 提供报告第 6 章 / PPT 第 8 页定稿材料，B 整合报告 5–8 章与 PPT。
+## 4  最终状态
+
+1. 建库顺序以 `sql/run_all.sql` 为准：`005 → 010 → 020 → 015 → 030 → 040 → 050 → 060 → 070 → 080`；B4 ETL 末尾刷新派生层并构建 `fk_votes_post`（NOT VALID）。
+2. 已在 PostgreSQL 16.10（B，测试库 `sedb_b4_test`/`sedb_c_test`）与 PostgreSQL 14.25（C，独立库 `sedb_c_real`）完成：建库、真实数据导入、security/RQ/web、B6 对象测试（C 在真实数据、B 在合成夹具）。
+3. **唯一未闭环项**：主库 `sedb` 的最终导入/G4 验收（PG16）由 B/小组决定；本方案不修改空主库。B6 的真实数据复跑已在 C 的 PG14.25 独立库完成，未在 PG16 真实库上单独再跑一次 B6（B 的 PG16 真实库已通过 security/RQ/web 与 B4 验证）。
+4. 报告与 PPT 已统稿：`docs/report/01..11`、最终 Word/PPT（见 README）；`ai-log/summary.md` 汇总三人 AI 贡献；两份 Word 分工方案已按真实归属与 22/27 表口径重新生成。

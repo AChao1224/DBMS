@@ -17,4 +17,6 @@
 - 行数口径已按 B4 联调执行：核心表保留全部行（`votes.post_id` 242 个历史孤儿保留，`fk_votes_post` 为 NOT VALID）；`verify_counts.sql` / `verify_constraints.sql` 已在 PG16 真实数据上通过。
 - 安全测试应能重复运行，拒绝访问要有明确报错或输出证据。
 - 测试结果与截图/日志保存到 `docs/test-results/` 供报告引用。
-- 本机当前验证：Windows PostgreSQL 16.10（B 的 `sedb_b4_test` 已完成真实 bioacoustics 数据建库/导入/安全/RQ/前端）；C 的早期夹具验证为 WSL PostgreSQL 14.25。
+- 本机当前验证：Windows PostgreSQL 16.10（B 的 `sedb_b4_test` 已完成真实 bioacoustics 数据建库/导入/安全/RQ/前端；B 的 `sedb_c_test` 完成 B6 合成夹具复跑）；C 的真实数据复跑在 WSL PostgreSQL 14.25 独立库 `sedb_c_real`（A/B/C 正式脚本 + B4 ETL），`security_tests.sql`、`b6_objects_tests.sql`、`smoke_web.py` 与 RQ1–RQ3 全部通过，见 `docs/test-results/c-real-data-validation.md`。
+- 真实数据上 `b6_objects_tests.sql` 的孤儿注入用例会因 `fk_votes_post`（NOT VALID）拒绝插入而 SKIP；该函数已报告存量 242 条孤儿，属预期行为。
+- `fixtures/` 的合成夹具仅用于一次性测试库与逻辑边界验证（含孤儿注入），不是正式初始化脚本；正式 `005/010/020/015/030/040/050/060/070/080` 已在真实数据上验证。

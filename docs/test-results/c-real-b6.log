@@ -1,0 +1,49 @@
+== B6 1/5 对象清单与 SECURITY DEFINER ==
+psql:tests/b6_objects_tests.sql:65: NOTICE:  PASS: 6 视图 / 4 过程 / 3 触发器 / 1 函数（+ 支撑函数）存在；例程均为 SECURITY DEFINER
+DO
+== B6 2/5 查询视图 ==
+BEGIN
+INSERT 0 1
+psql:tests/b6_objects_tests.sql:115: NOTICE:  PASS: 4 个查询视图行数正确；无敏感列；采纳答案摘要正确；导入质检 rejected_pct 正确
+DO
+ROLLBACK
+== B6 3/5 过程幂等与重算一致 ==
+CALL
+CALL
+CALL
+CALL
+CALL
+CALL
+psql:tests/b6_objects_tests.sql:233: NOTICE:  PASS: 三个刷新过程重复执行结果一致；tag_stats / tag_cooccurrence / user_activity_summary 与重算一致
+DO
+== B6 4/5 sp_run_analysis（RQ1/RQ2/RQ3/ADHOC/失败任务） ==
+BEGIN
+CALL
+CALL
+CALL
+CALL
+CALL
+psql:tests/b6_objects_tests.sql:344: NOTICE:  PASS: sp_run_analysis 的 RQ1/RQ2/RQ3/ADHOC/失败任务行为符合约定
+DO
+ROLLBACK
+== B6 5/5 触发器与 fn_orphan_report ==
+BEGIN
+psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 其他问题的回答被 trg_accept_answer_check 拒绝
+psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 指向问题（而非回答）的 accepted_answer_id 被拒绝
+psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 非问题（回答）行不能设置 accepted_answer_id
+DO
+ROLLBACK
+BEGIN
+psql:tests/b6_objects_tests.sql:450: NOTICE:  PASS: trg_tag_stats_inc 在 post_tag 增删后按标签重算 tag_stats
+DO
+ROLLBACK
+BEGIN
+psql:tests/b6_objects_tests.sql:491: NOTICE:  SKIP: votes.post_id 已被真实 FK 约束，无法注入孤儿；fn_orphan_report 可运行
+DO
+ROLLBACK
+== ALL B6 TESTS PASSED ==
+       result        
+---------------------
+ ALL B6 TESTS PASSED
+(1 row)
+

@@ -1,9 +1,9 @@
-# 第 6 章  视图、触发器与存储过程（草稿）
+# 第 6 章  视图、触发器与存储过程
 
 - owner：C；任务：B6（2026-12-31 由 C 接管）
-- 状态：**已按真实数据补齐可验证部分**（B6 对象测试基于合成夹具 PG14.25；A 的 010、B 的 020/ETL 已合入，B4 在 Windows PG16 + bioacoustics 真实数据上跑通 ETL/security/RQ/web；B6 的固定期望测试尚未在真实数据上重跑）
+- 状态：**已完成**。A 的 010/015、B 的 020/005/040+ETL、C 的 030/050/060/070/080 已合入 `main`；`tests/b6_objects_tests.sql` 5 节在真实 bioacoustics 数据（WSL PG14.25 独立测试库 `sedb_c_real`，A/B/C 正式脚本 + B4 ETL）上全部 PASS；`tests/security_tests.sql` 与 `tests/smoke_web.py` 同步通过。目标版本 PG16 的 B6 合成夹具复跑由 B 完成；G4 最终在主库 PG16 复跑仍由 B/小组确认。
 - 对应实现：`sql/050_views_query.sql`、`sql/060_procedures.sql`、`sql/070_triggers.sql`、`sql/080_security.sql`
-- 对应测试：`tests/b6_objects_tests.sql`、`tests/security_tests.sql`、`docs/test-results/c-local-validation.md`
+- 对应测试：`tests/b6_objects_tests.sql`、`tests/security_tests.sql`、`docs/test-results/c-local-validation.md`、`docs/test-results/c-real-data-validation.md`
 
 ## 6.1  设计目标与约束
 
@@ -80,12 +80,16 @@
 3. **生成列**：`avg_score` 由 `score_sum / post_count` 计算，过程与触发器只维护 `score_sum`、`post_count`，减少不一致风险（D-013）；测试验证生成列与公式一致；
 4. **可审计**：分析/刷新过程 `SECURITY DEFINER`，`080` 仅向 `etl_writer` / `analyst_ro` 授 EXECUTE；`web_ro` 无法调用任何例程；`PUBLIC` 的默认 EXECUTE 已被收回并测试；`sp_run_analysis.requested_by` 记录 `session_user`；
 5. **视图安全**：4 个查询视图不暴露 `users` 敏感列；`v_import_qc` 隐藏 `note`/`source_file`；`web_ro` 仅通过视图或非敏感基表读取（D-003）；
-6. **测试证据（合成夹具，PG 14.25）**：`tests/b6_objects_tests.sql` 5 节全部 PASS（对象/`SECURITY DEFINER`、视图、过程幂等与重算一致、`sp_run_analysis` 五种情形、触发器与孤儿报告）；`tests/security_tests.sql` 5 节全部 PASS。完整输出见 `docs/test-results/c-local-validation.log`。B4 已在真实 bioacoustics/PG16 上验证 security/RQ/web 与导入；刷新耗时未单独分解，B6 对象测试固定期望仍以夹具为准。
+6. **测试证据**：`tests/b6_objects_tests.sql` 5 节全部 PASS（对象/`SECURITY DEFINER`、视图、过程幂等与重算一致、`sp_run_analysis` 五种情形、触发器与孤儿报告）；`tests/security_tests.sql` 5 节全部 PASS。
+   - **合成夹具（PG14.25）**：完整输出见 `docs/test-results/c-local-validation.log`；该轮验证包含孤儿注入测试；
+   - **真实数据（bioacoustics，PG14.25 独立库，A/B/C 正式脚本 + B4 ETL）**：B6 5 节全部 PASS，security/web 同样通过。唯一 SKIP 是 `fn_orphan_report` 注入 `votes.post_id` 孤儿——真实库已有 `fk_votes_post`（NOT VALID）阻止插入；`fn_orphan_report` 已正确报告存量 242 条孤儿。日志见 `docs/test-results/c-real-b6.log`、`c-real-security.log`、`c-real-web-smoke.txt`，汇总见 `c-real-data-validation.md`。
+   - B 已在 Windows PG16.10 上用合成夹具验证同一批 B6 脚本（`docs/test-results/b-b6-pg16-integration.md`）；B4 真实导入与 security/RQ/web 也在 PG16 通过（`b-b4-integration.md`）。刷新耗时未单独分解（小站点导入总耗时约 1.4–2.4s）。
 
-## 6.6  未能验证 / 待办
+## 6.6  已知限制与后续事项
 
-- A 的 010/015、B 的 020/005 已合入；050/060/070 在真实数据 PG16 上已可用，B6 固定期望测试仍为夹具断言；
-- B4 已实现，真实数据（bioacoustics）已入库；security/RQ/web 已验证；B6 对象测试固定期望未重跑；
-- `fn_orphan_report` 的 17 项检查依赖 A 的列（`posts.last_editor_user_id`、`tags.excerpt_post_id/wiki_post_id`、`post_links.related_post_id` 等），若 A 的 010 缺列需裁剪；
-- 性能实验：B4/B5 已完成 4 组 EXPLAIN；B6 的刷新耗时未单独分解；
-- 若换官方 Archive.org 包/站点：`Users` 字段可能不同（如 EmailHash/ProfileImageUrl 可能出现），需重新核对 080 审计列与安全测试（D-015/D-016）。
+- A 的 010/015、B 的 020/005/040 已合入；`fn_orphan_report` 的 17 项检查已在真实数据上全部可执行（含 `posts.last_editor_user_id`、`tags.excerpt_post_id/wiki_post_id`、`post_links.related_post_id` 等列）；
+- B4 已实现，真实数据（bioacoustics）在独立 PG14.25 库与 B 的 PG16.10 测试库均入库；**G4 最终在主库 `sedb`（PG16）导入验收待 B/小组确认**，C 不修改主库；
+- `fn_orphan_report` 报告 `votes.post_id` 存量孤儿 242 行（D-018）；`fk_votes_post` 为 NOT VALID，清理/核对后才能 VALIDATE；
+- 性能实验：B4/B5 已完成 4 组 EXPLAIN；B6 的刷新耗时未单独分解（站点仅约 1.86k 帖子，绝对耗时毫秒级）；
+- 若换官方 Archive.org 包/站点：`Users` 字段可能不同（如 EmailHash/ProfileImageUrl 可能出现），需重新核对 080 审计列与安全测试（D-015/D-016）；
+- `sp_run_analysis` 只保存每种 RQ 的代表性结果集，完整分析见 `analysis/RQ*.sql`。

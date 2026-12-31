@@ -1,0 +1,33 @@
+== 1/5 静态权限矩阵检查 ==
+psql:tests/security_tests.sql:131: NOTICE:  PASS: 静态权限矩阵（web_ro / analyst_ro / etl_writer / auditor）
+DO
+== 2/5 脱敏视图列检查 ==
+psql:tests/security_tests.sql:167: NOTICE:  PASS: v_users_public / v_audit_public 不暴露敏感列
+DO
+== 3/5 web_ro 实际访问测试（拒绝 users / audit_log，允许 posts / v_users_public） ==
+BEGIN
+SET
+psql:tests/security_tests.sql:194: NOTICE:  PASS: web_ro 读取 users 被拒绝
+psql:tests/security_tests.sql:194: NOTICE:  PASS: web_ro 读取 audit_log 被拒绝
+psql:tests/security_tests.sql:194: NOTICE:  PASS: web_ro 可读 posts / v_users_public / v_question_detail
+DO
+ROLLBACK
+== 4/5 etl_writer 敏感更新 + 审计触发器（事务内验证，随后回滚） ==
+BEGIN
+SET
+UPDATE 1
+RESET
+psql:tests/security_tests.sql:216: NOTICE:  PASS: etl_writer 更新 users.location 触发审计（仅记录变更列名）
+DO
+ROLLBACK
+== 5/5 非敏感更新不写审计；敏感更新写审计 ==
+BEGIN
+psql:tests/security_tests.sql:251: NOTICE:  PASS: 非敏感更新不写审计，敏感更新写审计且不含原值
+DO
+ROLLBACK
+== ALL SECURITY TESTS PASSED ==
+          result           
+---------------------------
+ ALL SECURITY TESTS PASSED
+(1 row)
+

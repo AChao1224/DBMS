@@ -5,6 +5,7 @@
 - 评审依据：分工方案第 2.3 节（结论只写“通过 / 修改后通过 / 不通过”）、第 6 章接口约定、`docs/review/plan-alignment-review.md`
 - 评审范围：A 的 010/015/ER/字典 + C 的 030/080 + C 在 `c-b6` 接管的 B6 050/060/070 + B2 剖析与 B 的 020/ETL 接口
 - 分支状态：本 A 分支基于 `e1a1ca3`；评审期间观察到 `origin/main` 已前进到 `badac61`（合入 C、B2）、`origin/c-b6` 为 `438cf8c`。A 按“后续统一整合”没有自动合并；以下对 main/c-b6 的评审基于实际读到的文件。
+- **后续状态（C 在 `c-finish` 补记，2026-12-31）**：本文是评审当时的记录，其中的“B 的 020 未交付 / 060、070 待 PG16 复跑 / favorite_count 冲突”等阻塞均已解除：A 的 010/015、B 的 020/005/040/ETL 已合入；C 的 050 已移除 favorite_count（D-028），080 已按 B2 修正（D-008/D-016）；真实数据上 security/B6/RQ/web 全部通过，B 在 PG16 上完成真实数据 security/RQ/web 与 B6 合成夹具。当前唯一流程性缺口是 G4 主库导入与 PG16 真实库再跑一次 B6，见 `docs/acceptance.md`、`docs/test-results/c-real-data-validation.md`。评审时点的“修改后通过”意见保留在正文中。
 
 ## 1 A 自检（requirements / 内容域）
 

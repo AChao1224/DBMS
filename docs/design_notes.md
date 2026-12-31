@@ -3,7 +3,7 @@
 - owner：A；任务：A5 / A7；版本：v1.0（2026-12-31）
 - 配套：ER 图见 `docs/er_model.drawio` / `docs/er_model.png`；字段级映射见 `docs/data_dictionary_content.md`；DDL 见 `sql/010_content_schema.sql` 与 `sql/015_content_user_fks.sql`
 - 口径：实际 dump 决定 **22 张基线表**；审核/公告 5 张表作为可选扩展（文件存在时到 27 张），不建空表
-- 状态：设计已按真实数据源完成；**G1 待 B/C 评审**；所有结构变更先改本文件/ER/字典，再改脚本
+- 状态：设计已按真实数据源完成；A/B/C 正式脚本已合入并在真实数据上验证（C 的 PG14.25 独立库、B 的 PG16.10 测试库）；剩余为小组对 D-006/D-015 等的确认
 
 ## 1 设计方法与范围
 
@@ -12,8 +12,8 @@
 | 领域 | 表 | 主责 | 当前状态 |
 |---|---|---|---|
 | 内容域（10） | `posts`、`comments`、`post_history`、`post_links`、`tags`、`post_tag`、`post_types`、`link_types`、`history_types`、`content_license` | A | 本文 + 010 |
-| 用户互动域基线（5） | `users`、`badges`、`votes`、`vote_types`、`close_reason_types` | B | 020 未合入，A 复核待办 |
-| 派生/治理域（7） | `tag_stats`、`tag_cooccurrence`、`user_activity_summary`、`analysis_job`、`analysis_result`、`import_batch`、`audit_log` | C | `c-deliver` 分支已实现，A 已初步复核 |
+| 用户互动域基线（5） | `users`、`badges`、`votes`、`vote_types`、`close_reason_types` | B | 020 已合入；真实数据导入与约束检查通过 |
+| 派生/治理域（7） | `tag_stats`、`tag_cooccurrence`、`user_activity_summary`、`analysis_job`、`analysis_result`、`import_batch`、`audit_log` | C | 已实现；派生刷新与真实数据验证通过 |
 | 可选审核/公告（5） | `post_notices`、`post_notice_types`、`review_tasks`、`review_task_types`、`review_task_results` | B | 当前 dump 无文件，不建；ER 第 2 页保留扩展 |
 
 > 数量口径说明：评审建议的 22 张基线是“8 个核心 XML 表 + `post_tag` + `content_license` + 5 张种子查找表 + 7 张派生/治理表”。`post_types`、`link_types`、`history_types`、`vote_types`、`close_reason_types` 均无独立 XML，但由核心文件枚举 + 官方 schema 种子化，仍计为表。
