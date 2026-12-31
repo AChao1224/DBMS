@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 阶段：T6 环境与数据准备完成；B2（T5）用户互动域剖析已完成；C 的 `c-deliver` 已合入 `main`（C1–C5 初版）；**C 已按 B/C 剩余任务分配接管 B6（050/060/070 + 测试 + 报告第 6 章/PPT 第 8 页草稿），在分支 `c-b6`（见 `docs/planning/b-c-split.md`）**；下一阶段为 A 的 010 与 B 的 020/B4 导入器联调。
+- 阶段：T6 环境与数据、B2 剖析、B3/B4 用户域与 ETL 已完成；A 的 `a-deliver`、C 的 `c-deliver`/`c-b6` 均已合入 `main`；真实 bioacoustics 数据已在 Windows PostgreSQL 16 上跑通建库 → 导入 → 安全/RQ/前端全链路；下一阶段为 B5（040 索引/性能）、B7（重建）、B8（报告/PPT）。
 - 计划规模：**22 张基线**（8 张核心 XML 表 + `post_tag` + `content_license` + 5 张种子化查找表 + 7 张派生/治理表）；审核/公告 5 张作为可选扩展，文件存在时到 27 张。C 已按 22 张基线实现；A 的总体方案 / 生成脚本口径待同步。评审见 [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md) 与 [`docs/decisions.md`](docs/decisions.md)。
 - 三人分工：A 建模与需求、B 物理实现与性能、C 数据治理与交付；每人一块领域表组 + 一件跨领域任务。
 
@@ -25,7 +25,12 @@
 - **B2（T5）**：`Users` / `Badges` / `Votes` 剖析——已完成；见 [`docs/profiling/user_interaction.md`](docs/profiling/user_interaction.md)，工具 [`tools/profile_b_inputs.py`](tools/profile_b_inputs.py)。
   - 关键发现：`Users` 实际没有 `EmailHash`/`ProfileImageUrl`/`Age`；`account_id` 3,874 个值无重复；`badges.user_id` 孤儿 0；`votes.post_id` 孤儿 242；`votes.user_id` 只有 8 行有值；`(userId,name,date)` 不是唯一键。
   - 相关决策：D-016～D-018（待 A/C 确认）。
-- **B3/B4/B5**：`020` 用户域 DDL、`005` staging + ETL、`040` 索引与性能——待做；**B6（050/060/070）已由 C 接管**（见 `docs/planning/b-c-split.md`）；B7/B8 由 B 在 B4 后完成。
+- **B3（020）**：`users`、`badges`、`votes`、`vote_types`、`close_reason_types` 已完成；按 B2 真实字段，不建 `email_hash`/`profile_image_url`/`age`；`users.account_id` 建 UNIQUE。
+- **B4（005 + ETL）**：`sql/005_staging.sql`、`etl/import_dump.py`、`sql/025_votes_post_fk_not_valid.sql` 已完成；真实 bioacoustics 导入 28,294 行、`post_tag` 1,596，重跑不翻倍；见 [`docs/etl.md`](docs/etl.md) 与 [`docs/test-results/b-b4-integration.md`](docs/test-results/b-b4-integration.md)。
+  - 当前策略：`votes.post_id` 242 个历史孤儿保留，导入后建 `NOT VALID` 外键；`votes.user_id` 仅 8 行有值。
+- **B5**：`040` 索引与 EXPLAIN 性能——待做。
+- **B6（050/060/070）**：已由 C 接管并合入 `main`；见 [`docs/planning/b-c-split.md`](docs/planning/b-c-split.md)。
+- **B7/B8**：从零重建、报告 5–8 章、PPT 5/7 页——待做。
 
 ## 当前文档与脚本
 

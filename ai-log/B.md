@@ -11,6 +11,8 @@
 | 2026-12-31 | B（AI 辅助） | DeepSeek Harness（deepseek-flash） | 合并 C 的 `c-deliver` 分支并解决冲突 | 用户与 C 讨论后确认“可以合并” | `README.md`、`docs/data.md` 冲突解决；合并提交 `af64f5c`；CHANGELOG | 已采纳 | 自动化：合并后 `run_c_local.sh sedb_c_test` 在 PG16 上 exit 0；安全测试/RQ1–RQ3 通过 | 采用 C 的详细 data.md + B 的 T6 复核；`sedb` 主库仍为空，测试库为 `sedb_c_test` |
 | 2026-12-31 | B（AI 辅助） | DeepSeek Harness（deepseek-flash） | 更新公共日志 CHANGELOG | “记得更新公共日志，你应该能看到” | `CHANGELOG.md`（B T6 + merge 条目；C 条目状态更新） | 已采纳 | 人工复核待 B；提交 `d99280f` | 记录 B T6、数据、合并、PG16 验证与已知限制 |
 | 2026-12-31 | B（AI 辅助） | DeepSeek Harness（deepseek-flash） | T5 B2：Users / Badges / Votes 数据剖析 | “然后做T5” | `tools/profile_b_inputs.py`；`docs/profiling/user_interaction.md`；`docs/decisions.md` D-016～D-018 | 初稿 + 真实数据回填 | 自动化：工具在真实 bioacoustics dump 上运行；完整行数/空值/重复/负 ID/孤儿/候选唯一键统计；`Users` 字段/`Votes.UserId`/`Votes.PostId` 发现已写入报告 | 结论待 A/C 确认；B2 报告不替代 A 的数据字典/ER；若换官方包/站点需重跑 |
+| 2026-12-31 | B（AI 辅助） | DeepSeek Harness（deepseek-flash） | 合并 A/C 分支并处理冲突 | 用户确认“可以合并”、“接着做吧” | 合并提交 `f51ed5a`（C B6）、`c8071a0`（A）；`sql/050` 移除 `favorite_count`；B6/A 决策同步 | 已采纳 | 自动化：`run_c_local.sh` 在 PG16 通过（security + B6）；A 的 010/015 已合入 | A 的新决策重编号为 D-022～D-028；B/C 的 D-016～D-021 保留 |
+| 2026-12-31 | B（AI 辅助） | DeepSeek Harness（deepseek-flash） | B3/B4：020 用户域、005 staging、真实 ETL | “接着做吧” | `sql/020_users_review_schema.sql`、`sql/005_staging.sql`、`sql/025_votes_post_fk_not_valid.sql`、`etl/import_dump.py`、`docs/etl.md`、`tests/verify_counts.sql`、`tests/verify_constraints.sql`、`docs/test-results/b-b4-integration.md` | 已采纳（本地真实数据验证） | 自动化：PG16 建库 005→010→020→015→030→050→060→070→080；真实 bioacoustics 导入 28,294 行、post_tag 1,596、重跑不翻倍；security。RQ1–RQ3 与 web smoke 通过 | `votes.post_id` 242 个历史孤儿保留 + NOT VALID FK；`votes.user_id` 仅 8 行有值；D-018 已更新 |
 
 ## 人工复核清单（B 成员填写）
 

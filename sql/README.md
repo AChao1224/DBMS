@@ -4,16 +4,18 @@ SQL 按分工方案在 T-3 / T-2 落地，编号统一采用 `005–080`。**202
 
 | 文件 | 主责 | 状态 | 内容 |
 |---|---|---|---|
-| `005_staging.sql` | B | 待做 | 暂存表 `stg_*`、异常隔离表 `stg_error` |
-| `010_content_schema.sql` | A | 待做（阻塞项） | 内容域表（posts、comments、post_history、post_links、tags、post_tag、查找表等） |
-| `020_users_review_schema.sql` | B | 待做 | 用户互动域表（users、badges、votes、vote_types、close_reason_types）；按 B2 真实字段 |
+| `005_staging.sql` | B | 已实现 | 暂存表 `stg_*`、异常隔离表 `stg_error` |
+| `010_content_schema.sql` | A | 已实现 | 内容域表（posts、comments、post_history、post_links、tags、post_tag、查找表等） |
+| `020_users_review_schema.sql` | B | 已实现 | 用户互动域表（users、badges、votes、vote_types、close_reason_types）；按 B2 真实字段 |
 | `030_derived_governance_schema.sql` | C | 已实现 | 派生与治理表（tag_stats、tag_cooccurrence、user_activity_summary、analysis_job、analysis_result、import_batch、audit_log） |
+| `015_content_user_fks.sql` | A | 已实现 | 020 之后补 4 个内容表 → users 外键 |
+| `025_votes_post_fk_not_valid.sql` | B | 已实现 | 导入后补 `votes.post_id` 的 NOT VALID FK（242 个历史孤儿；D-018） |
 | `040_indexes.sql` | B | 待做 | 索引（不要重复 030 的局部索引，见 D-009） |
 | `050_views_query.sql` | **C（B6）** | 已实现 | 4 个查询视图：v_question_detail、v_tag_usage、v_user_activity、v_import_qc |
 | `060_procedures.sql` | **C（B6）** | 已实现 | 4 个过程 + `fn_orphan_report()`（SECURITY DEFINER；PUBLIC EXECUTE 已收回） |
 | `070_triggers.sql` | **C（B6）** | 已实现 | `trg_accept_answer_check`、`trg_tag_stats_inc`（含支撑函数） |
 | `080_security.sql` | C | 已实现（已按 D-016 修正） | 角色、权限、`v_users_public`、`v_audit_public`、`trg_users_audit`、例程授权 |
-| `run_all.sql` | B | 待做 | 按 005 → 010 → 020 → 030 → 040 → 050 → 060 → 070 → 080 顺序执行 |
+| `run_all.sql` | B | 待做 | 按 005 → 010 → 020 → 015 → 030 → 040 → 050 → 060 → 070 → 080 顺序执行；025 在导入后执行 |
 
 注意事项：
 
