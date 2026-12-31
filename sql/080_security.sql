@@ -10,7 +10,7 @@
 --      v_audit_public 是为同时满足“前端可列出全部逻辑表”和“审计 detail 不暴露”而新增的视图，
 --      已记录在 docs/decisions.md，待 A/B/C 确认；如不采纳，删除该视图及对应 GRANT 即可。
 --   2. 需要具备 CREATEROLE 权限的账号执行（通常是 postgres / 安装账号）；脚本在空库按 run_all.sql
---      顺序执行，080 应排在最后（B 的视图、过程须已存在）。
+--      顺序执行，080 应排在最后（050/060/070 由 C 在 B6 接管后提供，须已存在）。
 --   3. 5 个角色都是 NOLOGIN 的权限角色；应用 / 人员登录账号由 DBA 单独创建并授予相应角色
 --      （见 docs/security.md 的“登录账号”一节），本脚本不创建口令。
 --   4. 本脚本只授权、不转移对象 OWNER；迁移 DDL 由数据库所有者（或超级用户）执行。
@@ -81,7 +81,7 @@ GRANT SELECT ON
     analysis_job, analysis_result, import_batch
 TO analyst_ro, web_ro;
 
--- B 的 4 个查询视图（050_views_query.sql）：前端/分析只读
+-- 4 个查询视图（050_views_query.sql，C 在 B6 接管）：前端/分析只读
 GRANT SELECT ON
     v_question_detail, v_tag_usage, v_user_activity, v_import_qc
 TO analyst_ro, web_ro;
@@ -139,11 +139,10 @@ AS $$
 DECLARE
     changed text[] := ARRAY[]::text[];
 BEGIN
+    -- 真实 Users 字段（B2，D-016）：无 email_hash / profile_image_url / age。
     IF OLD.about_me          IS DISTINCT FROM NEW.about_me          THEN changed := array_append(changed, 'about_me'); END IF;
     IF OLD.location          IS DISTINCT FROM NEW.location          THEN changed := array_append(changed, 'location'); END IF;
     IF OLD.website_url       IS DISTINCT FROM NEW.website_url       THEN changed := array_append(changed, 'website_url'); END IF;
-    IF OLD.email_hash        IS DISTINCT FROM NEW.email_hash        THEN changed := array_append(changed, 'email_hash'); END IF;
-    IF OLD.profile_image_url IS DISTINCT FROM NEW.profile_image_url THEN changed := array_append(changed, 'profile_image_url'); END IF;
     IF OLD.last_access_date  IS DISTINCT FROM NEW.last_access_date  THEN changed := array_append(changed, 'last_access_date'); END IF;
 
     IF cardinality(changed) = 0 THEN
@@ -166,7 +165,7 @@ REVOKE ALL ON FUNCTION users_audit_fn() FROM PUBLIC;
 
 DROP TRIGGER IF EXISTS trg_users_audit ON users;
 CREATE TRIGGER trg_users_audit
-    AFTER UPDATE OF about_me, location, website_url, email_hash, profile_image_url, last_access_date
+    AFTER UPDATE OF about_me, location, website_url, last_access_date
     ON users
     FOR EACH ROW
     EXECUTE FUNCTION users_audit_fn();
@@ -197,7 +196,7 @@ BEGIN
     END LOOP;
     IF v_missing <> '' THEN
         RAISE EXCEPTION
-            '080_security.sql：缺少过程/函数（请先执行 B 的 060_procedures.sql）：%', v_missing;
+            '080_security.sql：缺少过程/函数（请先执行 060_procedures.sql，B6 已由 C 接管）：%', v_missing;
     END IF;
 
     FOR rec IN
@@ -206,6 +205,8 @@ BEGIN
         WHERE n.nspname = 'public'
           AND p.proname IN ('sp_refresh_tag_stats', 'sp_refresh_tag_cooccurrence', 'sp_refresh_user_activity')
     LOOP
+        EXECUTE format('REVOKE ALL ON ROUTINE %I.%I(%s) FROM PUBLIC',
+                       rec.nspname, rec.proname, rec.args);
         EXECUTE format('GRANT EXECUTE ON ROUTINE %I.%I(%s) TO etl_writer, analyst_ro',
                        rec.nspname, rec.proname, rec.args);
     END LOOP;
@@ -215,16 +216,20 @@ BEGIN
         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE n.nspname = 'public' AND p.proname = 'sp_run_analysis'
     LOOP
+        EXECUTE format('REVOKE ALL ON ROUTINE %I.%I(%s) FROM PUBLIC',
+                       rec.nspname, rec.proname, rec.args);
         EXECUTE format('GRANT EXECUTE ON ROUTINE %I.%I(%s) TO analyst_ro',
                        rec.nspname, rec.proname, rec.args);
     END LOOP;
 
-    -- fn_orphan_report 为对象总账中的函数，待 B 实现；存在则授权
+    -- fn_orphan_report 为对象总账中的函数（B6 由 C 实现）；存在则授权
     FOR rec IN
         SELECT n.nspname, p.proname, pg_get_function_identity_arguments(p.oid) AS args
         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE n.nspname = 'public' AND p.proname = 'fn_orphan_report'
     LOOP
+        EXECUTE format('REVOKE ALL ON ROUTINE %I.%I(%s) FROM PUBLIC',
+                       rec.nspname, rec.proname, rec.args);
         EXECUTE format('GRANT EXECUTE ON ROUTINE %I.%I(%s) TO etl_writer, analyst_ro, auditor',
                        rec.nspname, rec.proname, rec.args);
     END LOOP;

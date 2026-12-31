@@ -72,7 +72,7 @@ check(r.status_code == 200, "GET /object/posts?page=2 返回 200")
 r = client.get("/object/v_users_public")
 html = r.get_data(as_text=True)
 check(r.status_code == 200, "GET /object/v_users_public 返回 200")
-for col in ("about_me", "location", "website_url", "email_hash", "profile_image_url", "last_access_date", "account_id"):
+for col in ("about_me", "location", "website_url", "last_access_date", "account_id"):
     check(col not in html, f"v_users_public 页面不出现敏感列名 {col}")
 
 # 注入样式的对象名不被接受

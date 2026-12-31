@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- 阶段：T6 环境与数据准备完成；B2（T5）用户互动域剖析已完成；C 的 `c-deliver` 分支已合入 `main`（C1–C5 初版）；下一阶段为 B 的 B4 导入器与 A/B 联调。
+- 阶段：T6 环境与数据准备完成；B2（T5）用户互动域剖析已完成；C 的 `c-deliver` 已合入 `main`（C1–C5 初版）；**C 已按 B/C 剩余任务分配接管 B6（050/060/070 + 测试 + 报告第 6 章/PPT 第 8 页草稿），在分支 `c-b6`（见 `docs/planning/b-c-split.md`）**；下一阶段为 A 的 010 与 B 的 020/B4 导入器联调。
 - 计划规模：**22 张基线**（8 张核心 XML 表 + `post_tag` + `content_license` + 5 张种子化查找表 + 7 张派生/治理表）；审核/公告 5 张作为可选扩展，文件存在时到 27 张。C 已按 22 张基线实现；A 的总体方案 / 生成脚本口径待同步。评审见 [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md) 与 [`docs/decisions.md`](docs/decisions.md)。
 - 三人分工：A 建模与需求、B 物理实现与性能、C 数据治理与交付；每人一块领域表组 + 一件跨领域任务。
 
@@ -25,7 +25,7 @@
 - **B2（T5）**：`Users` / `Badges` / `Votes` 剖析——已完成；见 [`docs/profiling/user_interaction.md`](docs/profiling/user_interaction.md)，工具 [`tools/profile_b_inputs.py`](tools/profile_b_inputs.py)。
   - 关键发现：`Users` 实际没有 `EmailHash`/`ProfileImageUrl`/`Age`；`account_id` 3,874 个值无重复；`badges.user_id` 孤儿 0；`votes.post_id` 孤儿 242；`votes.user_id` 只有 8 行有值；`(userId,name,date)` 不是唯一键。
   - 相关决策：D-016～D-018（待 A/C 确认）。
-- **B3/B4**：`020` 用户域 DDL、`005` staging、ETL 导入器——待做。
+- **B3/B4/B5**：`020` 用户域 DDL、`005` staging + ETL、`040` 索引与性能——待做；**B6（050/060/070）已由 C 接管**（见 `docs/planning/b-c-split.md`）；B7/B8 由 B 在 B4 后完成。
 
 ## 当前文档与脚本
 
@@ -49,11 +49,12 @@
 | C3 分析 SQL | `analysis/RQ1_tag_cooccurrence.sql`、`RQ2_answer_quality.sql`、`RQ3_user_growth.sql`；[docs/analysis_results.md](docs/analysis_results.md) | SQL 已实现；样例为合成数据 |
 | C4 安全 | [docs/security.md](docs/security.md)；`sql/080_security.sql`；`tests/security_tests.sql` | 已实现并本地验证 |
 | C5 前端 | [docs/frontend.md](docs/frontend.md)；`web/`；`docs/screenshots/` | 已实现并本地验证 |
+| **B6 视图 / 过程 / 触发器（C 接管）** | `sql/050_views_query.sql`、`sql/060_procedures.sql`、`sql/070_triggers.sql`；`tests/b6_objects_tests.sql`；[第 6 章草稿](docs/report/06_views_triggers_procedures.md)；[PPT 第 8 页](docs/report/ppt_slide_08.md)；[分配记录](docs/planning/b-c-split.md) | 已实现并在合成夹具上验证（6 视图 + 4 过程 + 3 触发器 + 1 函数）；待 A 的 010 / B 的 020+ETL 正式联调；`080` 已按真实 users 字段修正 |
 | 决策与验证 | [docs/decisions.md](docs/decisions.md)；[docs/test-results/c-local-validation.md](docs/test-results/c-local-validation.md)；`tests/fixtures/` | 待小组确认 / 与 A/B 正式脚本联调 |
 
 本地合成验证：`bash tests/fixtures/run_c_local.sh sedb_test`（**会清空测试库 public schema，仅用于一次性测试库**）；前端 `python tests/smoke_web.py`。说明见 `tests/fixtures/README.md`。
 
-B 已在 Windows PostgreSQL 16.10 上用 `bash tests/fixtures/run_c_local.sh sedb_c_test` 复跑通过（exit 0；安全测试和 RQ1–RQ3 通过），记录见 [docs/test-results/b-t6-pg16-integration.md](docs/test-results/b-t6-pg16-integration.md)。这是合成夹具联调，不是 A/B 正式脚本 + 真实数据的最终验证。
+此前 `c-deliver` 版本（无 B6 的 050/060/070）已由 B 在 Windows PostgreSQL 16.10 上用 `bash tests/fixtures/run_c_local.sh sedb_c_test` 复跑通过（exit 0；安全测试和 RQ1–RQ3 通过），记录见 [docs/test-results/b-t6-pg16-integration.md](docs/test-results/b-t6-pg16-integration.md)。**B6 新增的 `050/060/070` 与本轮 `080` 修正目前只在本地 PG 14.25 + 合成夹具上验证**（安全测试 5 节、B6 对象测试 5 节全部 PASS），待 A 的 010、B 的 020/ETL 落地后在 PostgreSQL 16 上重跑；这不是 A/B 正式脚本 + 真实数据的最终验证。
 
 重新生成文档（需要 Python 3.12+；本机验证为 3.12.10，`python-docx`、`matplotlib`）：
 

@@ -9,7 +9,7 @@
 ## 运行方式
 
 ```sql
--- 先执行 B 的刷新过程（本地夹具里是占位实现；正式环境用 B 的 060）
+-- 先执行刷新过程（C 在 060 实现；B6 已由 C 接管）
 CALL sp_refresh_tag_stats();
 CALL sp_refresh_tag_cooccurrence();
 CALL sp_refresh_user_activity();
@@ -104,7 +104,7 @@ SET ROLE analyst_ro;
 
 - 三个 `analysis/RQ*.sql` 目前是只读查询脚本，每条 `SELECT` 对应一个结果集；将其批量入库时，按 `docs/derived_design.md` 2.4 / 2.5 的约定写入 `analysis_job` 与 `analysis_result`（一行结果一条 `payload`，键 = SELECT 列名，`row_no` 从 1 递增）；
 - 建议由 B 的 `sp_run_analysis(...)`（`SECURITY DEFINER`）承载“创建任务—执行 SQL—写结果—更新状态”，或由 C 在后续任务中加一个薄的包装过程；`requested_by` 使用 `session_user`；
-- 结果中的用户字段只允许 `v_users_public` 公开列；禁止写 `about_me`、`location`、`website_url`、`email_hash`、`profile_image_url`、`last_access_date` 等敏感列。
+- 结果中的用户字段只允许 `v_users_public` 公开列；禁止写真实 Users 敏感列 `about_me`、`location`、`website_url`、`last_access_date`、`account_id`（本数据集无 `email_hash` / `profile_image_url`，D-016）。另：B2 实测 `Votes.UserId` 仅 8 行有值（D-017），RQ3 的 `vote_given_count` 在真实数据上会很弱，须在报告 limitation 中说明。
 
 ## 待办（真实数据到位后）
 

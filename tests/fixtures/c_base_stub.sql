@@ -114,6 +114,7 @@ CREATE TABLE post_tag (
 -- 用户互动与审核域基表（B 主责；基线 5 张）
 -- ---------------------------------------------------------------------------
 CREATE TABLE users (
+    -- 按 B2 真实字段（D-016）：无 email_hash / profile_image_url / age
     id bigint PRIMARY KEY,
     account_id bigint,
     reputation integer,
@@ -125,9 +126,7 @@ CREATE TABLE users (
     about_me text,
     views integer,
     up_votes integer,
-    down_votes integer,
-    profile_image_url text,
-    email_hash varchar(64)
+    down_votes integer
 );
 
 CREATE TABLE badges (
@@ -184,21 +183,17 @@ INSERT INTO close_reason_types (id, name) VALUES
 -- 合成样例数据（非真实 Stack Exchange 数据，仅用于联调）
 -- ===========================================================================
 INSERT INTO users (id, account_id, reputation, creation_date, display_name, last_access_date,
-                   website_url, location, about_me, views, up_votes, down_votes,
-                   profile_image_url, email_hash) VALUES
+                   website_url, location, about_me, views, up_votes, down_votes) VALUES
     (101, 90001, 500, '2020-03-01 00:00:00+00', 'alice', '2024-05-01 00:00:00+00',
-     'https://alice.example', 'Beijing', 'I like databases and Python.', 1000, 50, 2,
-     'https://example.com/alice.png', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),
+     'https://alice.example', 'Beijing', 'I like databases and Python.', 1000, 50, 2),
     (102, 90002, 120, '2021-06-15 00:00:00+00', 'bob', '2024-06-01 00:00:00+00',
-     'https://bob.example', 'Shanghai', 'SQL enthusiast.', 300, 20, 1,
-     'https://example.com/bob.png', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'),
+     'https://bob.example', 'Shanghai', 'SQL enthusiast.', 300, 20, 1),
     (103, 90003, 2500, '2019-01-10 00:00:00+00', 'carol', '2024-06-02 00:00:00+00',
-     NULL, 'Shenzhen', 'Data scientist.', 5000, 200, 5,
-     'https://example.com/carol.png', 'cccccccccccccccccccccccccccccccc'),
+     NULL, 'Shenzhen', 'Data scientist.', 5000, 200, 5),
     (104, 90004, 35, '2023-09-20 00:00:00+00', 'dave', '2024-06-01 00:00:00+00',
-     NULL, NULL, NULL, 10, 3, 0, NULL, NULL),
+     NULL, NULL, NULL, 10, 3, 0),
     (105, 90005, 1, '2024-05-30 00:00:00+00', 'eve', NULL,
-     NULL, NULL, NULL, 1, 0, 0, NULL, NULL);
+     NULL, NULL, NULL, 1, 0, 0);
 
 INSERT INTO tags (id, tag_name, count, excerpt_post_id, wiki_post_id) VALUES
     (1, 'python', 3, NULL, NULL),

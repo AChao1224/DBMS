@@ -4,6 +4,46 @@
 
 维护约定：每次提交 / 合并后在**顶部**新增对应分支 / 日期的条目，注明类型（新增 / 变更 / 修复 / 文档 / 数据）与提交短哈希；不要只写“update”。
 
+## 2026-12-31 — `c-b6`（C 接管 B6；080 按真实 users 字段修正）
+
+包含提交：分支 `c-b6` 上的 B6 实现与文档提交（见 `git log`；本条目也是该分支的提交之一）。
+
+### 新增
+
+- **B6 转由 C 接管**（依据 B 的《B_C剩余任务分配方案_给C.md》，待讨论稿）：C 增加 `sql/050_views_query.sql`、`sql/060_procedures.sql`、`sql/070_triggers.sql`、`tests/b6_objects_tests.sql`、`docs/planning/b-c-split.md`、报告第 6 章草稿与 PPT 第 8 页内容。
+- **050 查询视图**：`v_question_detail`、`v_tag_usage`、`v_user_activity`、`v_import_qc`（含注释；不暴露 users 敏感列；`v_import_qc` 隐藏 `note`/`source_file`）。
+- **060 过程/函数**：`sp_refresh_tag_stats()`、`sp_refresh_tag_cooccurrence()`、`sp_refresh_user_activity()`、`sp_run_analysis(...)`、`fn_orphan_report()`（17 项隐含外键孤儿检查）；全部 `SECURITY DEFINER`，`PUBLIC` 默认 EXECUTE 已收回。
+- **070 触发器**：`trg_accept_answer_check`（BEFORE 校验采纳答案必须同题且是回答）、`trg_tag_stats_inc`（`post_tag` 增删改按标签重算 `tag_stats`，支持 `sedb.skip_tag_stats_trigger`）。
+- **报告材料**：`docs/report/06_views_triggers_procedures.md`、`docs/report/ppt_slide_08.md`。
+- **对象总账**：全组达到 **6 视图 + 4 过程 + 3 触发器 + 1 函数**（另有 3 个触发器支撑函数，不计入总账）。
+- **测试**：`tests/b6_objects_tests.sql`（5 节：对象/`SECURITY DEFINER`、视图、过程幂等与重算一致、`sp_run_analysis` 五种情形、触发器与孤儿报告）；`tests/security_tests.sql` 增加“`web_ro` 不能 EXECUTE 刷新/分析/质检例程、`etl_writer` 不能调用 `sp_run_analysis`”检查。
+
+### 变更
+
+- **`080_security.sql`（D-016 修正）**：`trg_users_audit` 删除真实 Users 不存在的 `email_hash` / `profile_image_url` 引用；`UPDATE OF` 改为 `about_me, location, website_url, last_access_date`；对 B6 的 5 个例程收回 PUBLIC EXECUTE 后再按角色授权；注释说明 050/060/070 已由 C 接管。
+- **测试夹具**：`tests/fixtures/c_base_stub.sql` 的 `users` 按 B2 真实字段构造（去掉 email_hash / profile_image_url）；删除 `tests/fixtures/c_b_objects_stub.sql`（被正式 050/060/070 取代）；`run_c_local.sh` 增加 050/060/070 与 B6 测试（9 步）。
+- **`tests/smoke_web.py`**：敏感列检查改为真实 5 列（about_me、location、website_url、last_access_date、account_id）；20 项 → 18 项 PASS。
+- **文档**：`docs/decisions.md` 更新 D-002/D-004/D-008/D-010/D-012/D-016 并新增 D-019～D-021；`docs/derived_design.md`、`docs/security.md`、`docs/frontend.md`、`docs/analysis_results.md`、`docs/data.md`、`README.md`、`sql/README.md`、`tests/README.md`、`tests/fixtures/README.md` 同步 B6 归属、真实 users 字段与验证结果。
+- **`docs/test-results/c-local-validation.md` / `c-local-validation.log` / `web-smoke-output.txt`**：更新为 B6 后的验证记录。
+
+### 修复
+
+- **080 引用了真实 schema 不存在的列**：`trg_users_audit` 的 `UPDATE OF` 与触发器体引用了 `email_hash`、`profile_image_url`（真实 bioacoustics Users 没有这两列）；已按 B2 报告（D-016）删除，夹具与安全测试同步更新。
+- **例程默认权限**：PostgreSQL 函数/过程默认对 PUBLIC 授予 EXECUTE，原 080 未收回；现在 `060` 与 `080` 均显式收回 5 个例程的 PUBLIC EXECUTE，再由 080 按角色授权，安全测试验证 `web_ro` 无法调用刷新/分析/质检例程。
+
+### 验证
+
+- 分支 `c-b6`、WSL PostgreSQL 14.25、合成夹具：`bash tests/fixtures/run_c_local.sh sedb_test` 通过（030 → 050 → 060 → 070 → 080 → 刷新 → 安全测试 → B6 测试 → RQ1–RQ3）；
+- `tests/security_tests.sql` 5 节全部 PASS；`tests/b6_objects_tests.sql` 5 节全部 PASS；前端 `tests/smoke_web.py` 18 项全部 PASS（`web_ro` 可见 26 个对象）；
+- 对象统计（夹具库）：表 24、视图 6、触发器 3、过程 4 + 函数 1（+ 3 个触发器支撑函数）；
+- 尚未验证：PostgreSQL 16、A 的正式 010 / B 的正式 020 与 B4 真实数据导入（D-021）。
+
+### 待办 / 对 A、B 的需求（更新）
+
+- **A（阻断）**：`sql/010_content_schema.sql`、ER、数据字典仍未落地；`050/060/070` 依赖其列名（`posts.answer_count/view_count/comment_count/favorite_count/accepted_answer_id/owner_user_id/last_editor_user_id`、`tags.excerpt_post_id/wiki_post_id`、`post_links.related_post_id`、`post_history.user_id` 等）；010 落地后核对列名并同步 D-019～D-021。
+- **B（B6 已转 C，剩余为 B3/B4/B5/B7/B8）**：`020`（按 B2 真实字段，`users.account_id` 可建 UK）、`005` staging + ETL（**Tags 双格式**、`import_batch` 字段、`accepted_answer_id` 的导入顺序需配合 `trg_accept_answer_check`，可用 `SET sedb.skip_tag_stats_trigger='on'` 跳过增量统计后再刷新）、`040` 索引/性能、`run_all.sql`（顺序含 030/050/060/070/080）；在 PostgreSQL 16 上重跑安全/B6/前端/RQ；B4 完成后帮助 C 取得真实数据结果。
+- **共同**：确认 D-019（B6 转 C）/D-020（B6 实现口径）/D-021（010/020 阻塞）；更新两份 Word 分工方案与生成脚本（B6 现由 C 负责）；RQ3 的 `vote_given_count` 受 `Votes.UserId` 仅 8 行有值（D-017）影响，需在报告 limitation 说明或调整指标（D-006/D-017）。
+
 ## 2026-12-31 — `main`（B T5 B2：用户互动域剖析）
 
 包含提交：`f786c04`（B2 剖析与文档）。新增 `tools/profile_b_inputs.py`、`docs/profiling/user_interaction.md`、`ai-log/B.md`；`docs/decisions.md` 增加 D-016～D-018；README 增加 B 任务进度。
@@ -113,6 +153,8 @@
 ### 对 A / B 的需求（C 侧依赖清单，待认领）
 
 > 以下只列 **C 的脚本 / 前端 / 报告与 A、B 正式产物联调所需** 的事项，不替代《三人具体任务分工方案》中的 A1–A9 / B1–B8；编号 `REQ-A*` / `REQ-B*` 只用于 C 分支的依赖跟踪。完成一项请勾选，并在 `docs/decisions.md` 或 PR 中附证据。
+>
+> **2026-12-31 更新**：B6 已由 C 接管并在 `c-b6` 实现（见上方条目）。下列 `REQ-B2`（查询视图）、`REQ-B3`（过程）、`REQ-B4`（触发器）以及 `REQ-B7` 中 `fn_orphan_report` 的部分**已转 C 完成**，不再要求 B 提供；B 剩余重点为 B3（020）、B4（005 + ETL）、B5（040 / 性能）、B7（重建）、B8（报告 / PPT）。本节保留为历史依赖清单。
 
 #### 对 A 的需求
 

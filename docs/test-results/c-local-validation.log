@@ -1,5 +1,5 @@
-== 1/6 基表占位 + 合成样例（含 B 侧对象占位） ==
-psql:tests/fixtures/c_base_stub.sql:9: NOTICE:  drop cascades to 36 other objects
+== 1/9 基表占位 + 合成样例（按 B2 真实 users 字段） ==
+psql:tests/fixtures/c_base_stub.sql:9: NOTICE:  drop cascades to 38 other objects
 DETAIL:  drop cascades to table content_license
 drop cascades to table post_types
 drop cascades to table link_types
@@ -33,33 +33,60 @@ drop cascades to function sp_refresh_tag_cooccurrence()
 drop cascades to function sp_refresh_user_activity()
 drop cascades to function sp_run_analysis(text,text,jsonb)
 drop cascades to function fn_orphan_report()
+drop cascades to function trg_accept_answer_check_fn()
+drop cascades to function trg_tag_stats_inc_fn()
 drop cascades to view v_users_public
 drop cascades to view v_audit_public
 drop cascades to function users_audit_fn()
-== 2/6 C 派生与治理层 DDL（030） ==
-== 3/6 B 的视图/过程占位（仅本地联调） ==
-== 4/6 C 安全脚本（080） ==
-psql:sql/080_security.sql:167: NOTICE:  trigger "trg_users_audit" for relation "users" does not exist, skipping
-== 5/6 刷新派生层 ==
-== 6/6 安全测试 + RQ1–RQ3（analyst_ro 身份） ==
+== 2/9 C 派生与治理层 DDL（030） ==
+== 3/9 查询视图（050，B6 由 C 接管） ==
+== 4/9 过程/函数（060，B6） ==
+== 5/9 触发器（070，B6） ==
+psql:sql/070_triggers.sql:60: NOTICE:  trigger "trg_accept_answer_check" for relation "public.posts" does not exist, skipping
+psql:sql/070_triggers.sql:137: NOTICE:  trigger "trg_tag_stats_inc" for relation "public.post_tag" does not exist, skipping
+== 6/9 安全脚本（080） ==
+psql:sql/080_security.sql:166: NOTICE:  trigger "trg_users_audit" for relation "users" does not exist, skipping
+== 7/9 刷新派生层 ==
+== 8/9 安全测试 + B6 对象测试 ==
 == 1/5 静态权限矩阵检查 ==
-psql:tests/security_tests.sql:111: NOTICE:  PASS: 静态权限矩阵（web_ro / analyst_ro / etl_writer / auditor）
+psql:tests/security_tests.sql:131: NOTICE:  PASS: 静态权限矩阵（web_ro / analyst_ro / etl_writer / auditor）
 == 2/5 脱敏视图列检查 ==
-psql:tests/security_tests.sql:138: NOTICE:  PASS: v_users_public / v_audit_public 不暴露敏感列
+psql:tests/security_tests.sql:167: NOTICE:  PASS: v_users_public / v_audit_public 不暴露敏感列
 == 3/5 web_ro 实际访问测试（拒绝 users / audit_log，允许 posts / v_users_public） ==
-psql:tests/security_tests.sql:165: NOTICE:  PASS: web_ro 读取 users 被拒绝
-psql:tests/security_tests.sql:165: NOTICE:  PASS: web_ro 读取 audit_log 被拒绝
-psql:tests/security_tests.sql:165: NOTICE:  PASS: web_ro 可读 posts / v_users_public / v_question_detail
+psql:tests/security_tests.sql:194: NOTICE:  PASS: web_ro 读取 users 被拒绝
+psql:tests/security_tests.sql:194: NOTICE:  PASS: web_ro 读取 audit_log 被拒绝
+psql:tests/security_tests.sql:194: NOTICE:  PASS: web_ro 可读 posts / v_users_public / v_question_detail
 == 4/5 etl_writer 敏感更新 + 审计触发器（事务内验证，随后回滚） ==
-psql:tests/security_tests.sql:187: NOTICE:  PASS: etl_writer 更新 users.location 触发审计（仅记录变更列名）
+psql:tests/security_tests.sql:216: NOTICE:  PASS: etl_writer 更新 users.location 触发审计（仅记录变更列名）
 == 5/5 非敏感更新不写审计；敏感更新写审计 ==
-psql:tests/security_tests.sql:222: NOTICE:  PASS: 非敏感更新不写审计，敏感更新写审计且不含原值
+psql:tests/security_tests.sql:251: NOTICE:  PASS: 非敏感更新不写审计，敏感更新写审计且不含原值
 == ALL SECURITY TESTS PASSED ==
           result           
 ---------------------------
  ALL SECURITY TESTS PASSED
 (1 row)
 
+== B6 1/5 对象清单与 SECURITY DEFINER ==
+psql:tests/b6_objects_tests.sql:65: NOTICE:  PASS: 6 视图 / 4 过程 / 3 触发器 / 1 函数（+ 支撑函数）存在；例程均为 SECURITY DEFINER
+== B6 2/5 查询视图 ==
+psql:tests/b6_objects_tests.sql:115: NOTICE:  PASS: 4 个查询视图行数正确；无敏感列；采纳答案摘要正确；导入质检 rejected_pct 正确
+== B6 3/5 过程幂等与重算一致 ==
+psql:tests/b6_objects_tests.sql:233: NOTICE:  PASS: 三个刷新过程重复执行结果一致；tag_stats / tag_cooccurrence / user_activity_summary 与重算一致
+== B6 4/5 sp_run_analysis（RQ1/RQ2/RQ3/ADHOC/失败任务） ==
+psql:tests/b6_objects_tests.sql:344: NOTICE:  PASS: sp_run_analysis 的 RQ1/RQ2/RQ3/ADHOC/失败任务行为符合约定
+== B6 5/5 触发器与 fn_orphan_report ==
+psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 其他问题的回答被 trg_accept_answer_check 拒绝
+psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 指向问题（而非回答）的 accepted_answer_id 被拒绝
+psql:tests/b6_objects_tests.sql:414: NOTICE:  PASS: 非问题（回答）行不能设置 accepted_answer_id
+psql:tests/b6_objects_tests.sql:450: NOTICE:  PASS: trg_tag_stats_inc 在 post_tag 增删后按标签重算 tag_stats
+psql:tests/b6_objects_tests.sql:491: NOTICE:  PASS: fn_orphan_report 能统计 votes.post_id 孤儿
+== ALL B6 TESTS PASSED ==
+       result        
+---------------------
+ ALL B6 TESTS PASSED
+(1 row)
+
+== 9/9 RQ1–RQ3（analyst_ro 身份） ==
 ---- analysis/RQ1_tag_cooccurrence.sql ----
   tag_name   | post_count | question_count | answer_count | avg_score |     last_post_date     
 -------------+------------+----------------+--------------+-----------+------------------------
@@ -138,4 +165,4 @@ psql:tests/security_tests.sql:222: NOTICE:  PASS: 非敏感更新不写审计，
  104 | dave         |         35 |              1 |            0 |             1 |                0 |           0
 (4 rows)
 
-== C local SQL validation passed ==
+== C/B6 local SQL validation passed ==
