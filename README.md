@@ -45,6 +45,8 @@
 
 本地合成验证：`bash tests/fixtures/run_c_local.sh sedb_test`（**会清空测试库 public schema，仅用于一次性测试库**）；前端 `python tests/smoke_web.py`。说明见 `tests/fixtures/README.md`。
 
+B 已在 Windows PostgreSQL 16.10 上用 `bash tests/fixtures/run_c_local.sh sedb_c_test` 复跑通过（exit 0；安全测试和 RQ1–RQ3 通过），记录见 [docs/test-results/b-t6-pg16-integration.md](docs/test-results/b-t6-pg16-integration.md)。这是合成夹具联调，不是 A/B 正式脚本 + 真实数据的最终验证。
+
 重新生成文档（需要 Python 3.12+；本机验证为 3.12.10，`python-docx`、`matplotlib`）：
 
 ```bash

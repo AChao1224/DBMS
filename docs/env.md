@@ -98,7 +98,13 @@ PostgreSQL 16.10, compiled by Visual C++ build 1944, 64-bit
 current_database()=sedb, current_user=sedb, encoding=UTF8, TimeZone=Asia/Shanghai
 COPY 2（临时表 2 行）
 psycopg connect + SELECT current_database(), current_user, version() 通过
+C 的 tests/fixtures/run_c_local.sh sedb_c_test 在 PostgreSQL 16.10 上 exit 0 通过
+（030/080、安全测试、RQ1–RQ3；测试库 sedb_c_test，使用合成夹具数据）
 ```
+
+联调记录：[`docs/test-results/b-t6-pg16-integration.md`](test-results/b-t6-pg16-integration.md)。
+
+注意：测试库 `sedb_c_test` 保留在本机，`sedb` 主库仍为空库；测试过程中创建了集群级角色 `db_owner`、`etl_writer`、`analyst_ro`、`web_ro`、`auditor`（后续 `080` 会复用）。
 
 ## 5. 7-Zip / Docker / 其他工具
 
