@@ -6,6 +6,10 @@
 
 ## 2026-12-31 — `c-finish`（代码复核：BR-02 触发器、视图快照与生成脚本修复）
 
+### 合并
+
+- 合并 `origin/main`（`941ebfe`，含 A 的 `a-sync` 文档/ER 同步）到 `c-finish`；解决 `docs/decisions.md`、`docs/reviews.md`、`docs/data_dictionary_content.md`、`docs/design_notes.md` 的冲突，保留 C 的真实数据复跑状态与 A 的最新评审结构。随后按用户要求将 `c-finish` 合并到 `main`。
+
 ### 修复
 
 - **BR-02 触发器加固**：`trg_accept_answer_check` 原来只校验 `accepted_answer_id` 的赋值；回答随后改 `parent_id`/`post_type_id` 会使既有采纳关系静默失效（真实库实测可复现）。触发事件扩展为 `accepted_answer_id, parent_id, post_type_id`，并新增“已采纳回答移动/改类型被拒”的回归用例（`tests/b6_objects_tests.sql`）。

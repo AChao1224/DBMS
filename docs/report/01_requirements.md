@@ -101,4 +101,4 @@
 - **脚本顺序**：任务书要求 005→010→020→030，但 010 的 4 个 users 外键与 B 的 020 存在先后冲突。A 把跨域外键放到 020 之后的 `015_content_user_fks.sql`；B 的 `run_all.sql` 已采用 `005→010→020→015→030→...`（D-022）。
 - **数据列口径**：真实 Posts 无 FavoriteCount/DeletionDate，Tags 无 IsModeratorOnly/IsRequired；正式 010 不建这些列。**Users.xml 实际无 EmailHash/ProfileImageUrl/Age**；C 的 080 已按 B2 修正、B6 `050` 已从 `v_question_detail` 移除 `favorite_count`，相关脚本均已合入 `main`（D-008/D-016/D-023/D-028）。
 - **站点假设**：当前为社区镜像；如必须使用 Archive.org 官方原包，需重跑 A2/C1（D-015）。
-- B/C 的实现已合并并使用本章的 requirements/ER；但 B/C 对本章的逐条书面评审记录仍待补（`docs/reviews.md` §4），本报告稿不伪造“已通过”。
+- B/C 的实现已合并并使用本章的 requirements/ER；C 已在 `c-finish` 补接口核对结论（通过，`docs/reviews.md` §4）；**B 对本章的逐条书面评审记录仍待 B 本人补**，本报告稿不伪造 B 的签收。
