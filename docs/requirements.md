@@ -38,7 +38,7 @@
 | Tags 编码 | 583/583 为 `<tag1><tag2>` | 必须兼容 `<a><b>` 与旧式 `a|b`（D-014） |
 | Tags.xml 名称核对 | 206/206 一致；标签名孤儿 0；Count 不一致 0 | `post_tag` 从 Posts.Tags 拆分；保留 `tags.tag_name` 唯一 |
 | 负用户 Id | Users 存在 `Id=-1` | -1 是哨兵用户，不是孤儿；不要删除或一律置 NULL |
-| 内容域 12 组隐含引用 | 孤儿均为 0（含 -1 哨兵） | 可建正常外键；但跨域 users 外键需等 B 的 020 |
+| 内容域 12 组隐含引用 | 孤儿均为 0（含 -1 哨兵） | 可建正常外键；4 个 users 外键由 A 的 015 在 B 的 020 之后补齐，已合入 main |
 | AcceptedAnswerId | 227 个问题；目标均为回答且同父 | 普通外键不足，需 BR-02 的跨行校验 |
 | PostHistory.RevisionGUID | 4,688 行 / 3,291 个 GUID；803 个 GUID 多次出现 | 不能建 `UNIQUE(revision_guid)` |
 | ContentLicense | Posts/Comments 全有；PostHistory 缺 192 行 | `content_license` 覆盖三表，PostHistory 缺失按 NULL |
@@ -69,7 +69,7 @@
 |---|---|---|
 | FR-01 | 批次导入：从站点 XML 导入 8 个核心文件；记录批次、行数、耗时、校验值；失败可重跑且不翻倍 | B 的 ETL、`import_batch`、`docs/etl.md`；A 的映射与 A2 结论 |
 | FR-02 | 逆向映射可追溯：每个目标列有“源属性→列→类型→可空→转换→约束/备注” | `docs/data_dictionary_content.md`；A4；随机抽 3 字段回查 XML |
-| FR-03 | 完整性与一致性：PK/FK/UK/CHECK；跨行规则用触发器/过程校验；异常有记录 | A 的 `sql/010_content_schema.sql`、A 的 `sql/015_content_user_fks.sql`；B 的 020/070；BR-01/02 |
+| FR-03 | 完整性与一致性：PK/FK/UK/CHECK；跨行规则用触发器/过程校验；异常有记录 | A 的 `sql/010_content_schema.sql`、A 的 `sql/015_content_user_fks.sql`；B 的 020/025；C 的 050/060/070；BR-01/02 |
 | FR-04 | 标签规范化与热点查询：Posts.Tags 拆成 `post_tag`；支持 `<a><b>` 与 `a|b`；可在标签上回查帖子与共现 | `post_tag`、`tags`、`post_types`；RQ1 验收查询 |
 | FR-05 | 研究问题支撑：RQ1–RQ3 能在小站点返回结果；查询使用明确表/列与索引 | 第 6 节；B 的 040/060；C 的 `analysis/RQ*.sql` |
 | FR-06 | 分析结果留存：分析任务与结果可保存参数、行号与 JSON 结果 | C 的 `analysis_job` / `analysis_result`；B 的 `sp_run_analysis` |
@@ -126,7 +126,7 @@
 | BR-04 | 被删用户与匿名内容：源 XML 缺 `OwnerUserId`/`UserId` 时存 NULL；保留 `OwnerDisplayName`/`UserDisplayName` 快照；负 Id `-1` 是 Users 中的哨兵用户，不能一律当孤儿或删除 | 可空外键；`owner_display_name`/`user_display_name`；A2 孤儿统计 |
 | BR-05 | 历史快照：`posts.owner_display_name`、`comments.user_display_name`、`post_history.user_display_name` 是事件发生时的显示名，不随 `users.display_name` 更新 | 数据字典备注；不得用 users 当前值覆盖 |
 | BR-06 | 许可与归属：`posts`、`comments`、`post_history` 的 `content_license` 引用 `content_license.code`；源缺失按 NULL；`content_license` 由三处去重；报告/页面保留 CC BY-SA 归属 | A 的 010；C 的视图/前端；B 的 ETL |
-| BR-07 | 审核/公告关系：文件存在时保留 5 张审核/公告表及外键；当前文件不存在，按 22 张基线不建空表，并在 ER/字典中标注可选扩展 | `docs/data.md`、A 的 ER/字典、B 的 020/040/060/070、C 的 README |
+| BR-07 | 审核/公告关系：文件存在时保留 5 张审核/公告表及外键；当前文件不存在，按 22 张基线不建空表，并在 ER/字典中标注可选扩展 | `docs/data.md`、A 的 ER/字典、B 的 020/040、C 的 050/060/070、C 的 README |
 | BR-08 | 隐私最小化：`users` 的 `about_me`、`location`、`website_url`、`last_access_date` 等不进入只读前端；研究输出只用聚合或公开字段。真实 `Users.xml` 没有 `email_hash`/`profile_image_url`（B2），安全脚本按实际列实现，不造空列 | C 的 `v_users_public`、`docs/security.md`、`tests/security_tests.sql`（c-b6 已按 B2 修正触发器） |
 
 > BR-01/02 与总体方案一致；BR-03 按 D-014 从“仅竖线”修正为“双格式”；BR-04 增加对本数据 `Users.Id=-1` 的说明；BR-07 按实际 22 张基线表述。以上修订需 B/C 评审确认，记入 `docs/reviews.md` 与 `docs/decisions.md`。
@@ -151,12 +151,12 @@
 ## 8 假设、约束与待确认项
 
 1. **表数口径**：采用实际数据决定的 22 张基线；若课程/指导教师要求 27 张且能提供审核/公告 XML，则按 BR-07 扩展。A 不擅自把缺失表建成空表。
-2. **脚本顺序**：任务书要求 `005→010→020→030`。但 `010` 的 4 个 users 外键（`posts.owner_user_id`、`posts.last_editor_user_id`、`comments.user_id`、`post_history.user_id`）指向 B 的 `users`，`010` 先执行时 users 尚不存在；同时 B 的 `votes` 又引用 A 的 `posts`。A 的 `010` 先建内容表及域内外键，跨域 users 外键放到单独的 `sql/015_content_user_fks.sql`，在 `020` 之后执行。此调整需 B 在 `run_all.sql` 中纳入（D-022）。
+2. **脚本顺序**：任务书要求 `005→010→020→030`。但 `010` 的 4 个 users 外键（`posts.owner_user_id`、`posts.last_editor_user_id`、`comments.user_id`、`post_history.user_id`）指向 B 的 `users`，`010` 先执行时 users 尚不存在；同时 B 的 `votes` 又引用 A 的 `posts`。A 的 `010` 先建内容表及域内外键，跨域 users 外键放到单独的 `sql/015_content_user_fks.sql`，在 `020` 之后执行。B 的 `run_all.sql` 已按 `005→010→020→015→030→...` 合入（D-022）。
 3. **站点/数据来源**：当前为社区镜像，不是 Archive.org 官方原包；若最终要求官方包，需重跑 A2 并更新版本/SHA256（D-015）。
-4. **孤儿策略**：A2 内容域 12 组引用孤儿为 0（-1 为哨兵）；B2 另发现 Votes.PostId 有 242 个孤儿（2.2%），B/C 需定策略（D-018）；如换站点出现其他孤儿，按评审 §5 记录，不静默删行/改 NULL。
-5. **Users 实际列**：B2 确认 12 个实际字段（无 EmailHash/ProfileImageUrl/Age）、`AccountId` 无重复可唯一、`Id=-1` 为 Community；C 的 080 已在 `c-b6` 按此删除不存在的审计列（D-008/D-016），main 合并需带该修正。B 的 020 必须按 B2 落地。
-6. **Posts.FavoriteCount**：真实 Posts 无此属性；A 的 010 不建列；C 的 B6 050 `v_question_detail` 目前选择 `q.favorite_count`，C 需删除（D-023/D-028）。如果全员要保留该字段，必须改数据版本/口径，不能只在 A 的表里加空列。
-7. **评审**：B、C 对 requirements 的评审意见尚未正式给出；B2/C1/B6 的剖析与实现已可供核对；本文件不伪造“通过”。
+4. **孤儿策略**：A2 内容域 12 组引用孤儿为 0（-1 为哨兵）；B2 发现 Votes.PostId 有 242 个孤儿（2.2%），B4 已采用“保留全部行 + 导入后 `NOT VALID` 外键”（D-018），新写入仍受检查；如换站点出现其他孤儿，按评审 §5 记录，不静默删行/改 NULL。
+5. **Users 实际列**：B2 确认 12 个实际字段（无 EmailHash/ProfileImageUrl/Age）、`AccountId` 无重复可唯一、`Id=-1` 为 Community；B3 `020` 已按此落地，C 的 080 已删除不存在的审计列并合入 `main`（D-008/D-016）。B4 的真实导入在独立测试库通过，主库 `sedb`/最终验收仍待确认。
+6. **Posts.FavoriteCount**：真实 Posts 无此属性；A 的 010 不建列；C 的 B6 050 已从 `v_question_detail` 移除 `q.favorite_count`，并合入 `main`（D-023/D-028）。如果全员要保留该字段，必须改数据版本/口径，不能只在 A 的表里加空列。
+7. **评审**：B/C 的实现已使用并合并 A 的 requirements/ER；但 B/C 对 requirements/ER 的逐条书面评审记录尚未正式给出（`docs/reviews.md` §4），本文件不伪造“通过”。
 
 ## 9 评审与变更
 
