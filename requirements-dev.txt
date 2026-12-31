@@ -1,0 +1,5 @@
+# Documentation / figure generation dependencies.
+# Runtime dependencies are in requirements.txt.
+
+python-docx>=1.2
+matplotlib>=3.8

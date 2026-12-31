@@ -4,9 +4,19 @@
 
 ## 当前状态
 
-- 阶段：方案设计完成，待进入实现（需求 → ER → 逻辑/物理设计 → ETL → 优化 → 安全 → 前端 → 报告）。
-- 计划规模：**27 张表**（内容域 10 + 用户互动与审核域 10 + 派生与治理域 7）；若审核/公告类文件缺失则为 22 张，仍满足 ≥ 20 张要求。
+- 阶段：T6 环境搭建完成；站点与 dump 版本待确认；下一阶段为 T-5 数据剖析。
+- 计划规模：**27 张表**（内容域 10 + 用户互动与审核域 10 + 派生与治理域 7）；若审核/公告类文件缺失则为 22 张，仍满足 ≥ 20 张要求。范围口径待小组确认，评审建议以 22 张为基线，见 [`docs/review/plan-alignment-review.md`](docs/review/plan-alignment-review.md)。
 - 三人分工：A 建模与需求、B 物理实现与性能、C 数据治理与交付；每人一块领域表组 + 一件跨领域任务。
+
+## T6 环境（2026-12-31）
+
+- 详细环境记录：[`docs/env.md`](docs/env.md)
+- 数据版本记录模板：[`docs/data.md`](docs/data.md)
+- ETL CLI 骨架：[`etl/import_dump.py`](etl/import_dump.py)
+- 运行依赖：[`requirements.txt`](requirements.txt)；文档/图件依赖：[`requirements-dev.txt`](requirements-dev.txt)
+- 本地 `.env` 不提交；模板见 [`.env.example`](.env.example)
+- PostgreSQL 16.10 便携版已初始化，数据目录 `D:/pgdata/sedb`，端口 5432，空库 `sedb`；`COPY` 与 `psycopg` 连接已验证。
+- 站点候选 `dba.stackexchange.com`，最终站点与 dump 日期待小组确认；原始数据计划放 `D:/data/stackexchange/<site>/`。
 
 ## 当前文档与脚本
 
@@ -20,7 +30,7 @@
 | `make_figures.py` | 生成总体方案中的技术架构图与核心 ER 简图 |
 | `figures/` | 方案配图（`fig_architecture.png`、`fig_er_core.png`） |
 
-重新生成文档（需要 Python 3.13，`python-docx`、`matplotlib`）：
+重新生成文档（需要 Python 3.12+；本机验证为 3.12.10，`python-docx`、`matplotlib`）：
 
 ```bash
 py make_figures.py

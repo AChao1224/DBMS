@@ -1,0 +1,6 @@
+# Runtime dependencies for the Stack Exchange DB project.
+# Verified on Python 3.12.10; the design document recommends 3.13.
+
+lxml>=5.0
+psycopg[binary]>=3.2
+Flask>=3.0
